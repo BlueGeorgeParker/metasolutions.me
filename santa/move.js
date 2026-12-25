@@ -7,17 +7,20 @@
   const WATER = -.35;
 
   /* ---- the reindeer ----  mode: ground, air (falling or leaping), fly, swim */
-  G.newDeer = (x, z, yaw) => ({ x, z, y: G.ground.h(x, z), yaw: yaw || 0, v: 0, vy: 0, turn: 0, bank: 0, climb: 0, mode: 'ground', stun: 0, airT: 0, flop: false, on: null, bumpT: 0 });
-  /* i: { w, s, a, d, space (just pressed), yaw, pitch (camera, radians), canFly } */
+  G.newDeer = (x, z, yaw) => ({ x, z, y: G.ground.h(x, z), yaw: yaw || 0, v: 0, vy: 0, turn: 0, bank: 0, climb: 0, mode: 'ground', stun: 0, airT: 0, flop: false, on: null, bumpT: 0, wind: 1, spent: false, fast: false });
+  /* i: { leap (0 to 2, how well he leaps), w, s, a, d, shift (boost), space (just pressed), yaw, pitch (camera, radians), canFly } */
   G.stepDeer = (d, i, dt) => {
     const R = N.ride, ev = [], say = (n, k) => ev.push({ n, k }); d.bumpT -= dt; d.buf = i.space ? .28 : (d.buf || 0) - dt; const leapNow = d.buf > 0 && (d.mode === 'ground' && d.stun <= 0 || d.mode === 'air' && d.free && d.airT < .4);
     if (leapNow && d.mode === 'air') { d.mode = 'ground'; d.free = false; }
+    /* boost: a few seconds of breath, then he needs to get it back */
+    const fast = !!i.shift && !!i.w && !d.spent && d.stun <= 0 && !d.on && (d.mode === 'fly' || d.mode === 'ground' && d.v > 2 || d.mode === 'air' && d.fast); if (fast && !d.fast) say('boost'); d.fast = fast;
+    d.wind = clamp(d.wind + (fast ? -dt / R.boostSecs : dt / R.boostRest), 0, 1); if (d.wind <= 0 && !d.spent) { d.spent = true; say('puffed'); } if (d.spent && d.wind > .4 && !i.shift) d.spent = false;
     const side = i.side || (i.a ? 1 : 0) - (i.d ? 1 : 0), want = wrap(i.yaw + side * 1.15 - d.yaw);
     const steer = (max, on) => { const w = on ? clamp(want * 3.6, -max * D, max * D) : 0; d.turn += (w - d.turn) * Math.min(1, dt * 7); d.yaw = wrap(d.yaw + d.turn * dt); };
     const land = (sink, s) => {
       d.on = s.solid; d.y = s.h; d.vy = 0; d.climb = 0; d.airT = 0; d.mode = 'ground';
       if (d.flop) { d.flop = false; d.stun = .55; d.v *= .4; say('flop', sink); }
-      else if (sink < (d.fromFly ? 3 : 6.4)) say('land', sink); else if (sink < (d.fromFly ? 9.5 : 11)) { d.stun = .42; d.v *= .62; say('splay', sink); } else { d.stun = .75; d.v *= .2; say('wipe', sink); }
+      else if (sink < (d.fromFly ? 3 : 6.4 + 3.2 * (i.leap || 0))) say('land', sink); else if (sink < (d.fromFly ? 9.5 : 11 + 4 * (i.leap || 0))) { /* the better he leaps, the harder he can land */ d.stun = .42; d.v *= .62; say('splay', sink); } else { d.stun = .75; d.v *= .2; say('wipe', sink); }
       d.fromFly = false; if (s.solid) { d.v = Math.min(d.v, 7); say('roof', sink); }
     };
     if (d.mode === 'swim') { const W = G.MAP.water, a = d.x - W.x0, b = W.x1 - d.x, t = d.shore || (d.shore = a < b ? -1 : 1); d.yaw = wrap(d.yaw + wrap(t * Math.PI / 2 - d.yaw) * Math.min(1, dt * 2)); d.v = 4.2; d.x += t * d.v * dt; d.y = WATER; if (G.ground.kind(d.x, d.z) !== 'water') { d.mode = 'ground'; d.shore = 0; d.y = G.ground.h(d.x, d.z); say('ashore'); } return ev; }
@@ -25,11 +28,11 @@
       if (d.stun > 0) { d.stun -= dt; d.v = Math.max(0, d.v - 7 * dt); steer(20, false); if (d.stun <= 0) say('up'); }
       else {
         steer(lerp(125, 62, clamp(d.v / R.top, 0, 1)), i.w || side || d.v > 1.5);
-        const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), sl = d.on ? 0 : clamp((G.ground.h(d.x + fx, d.z + fz) - G.ground.h(d.x - fx, d.z - fz)) / 2, -1, 1), top = d.on ? 4.5 : lerp(R.top, R.topTrail, G.land.trod(d.x, d.z));
-        let a = -9.8 * sl / Math.hypot(1, sl) * .4; if (i.w) { if (d.v < R.first) d.v = R.first; a += d.v < top ? R.accel * (1.12 - Math.pow(d.v / top, 3)) : -4; } else a -= d.v > 0 ? 1.6 + .14 * d.v : 0; if (d.on && d.v > top) a -= 16;
+        const fx = Math.sin(d.yaw), fz = Math.cos(d.yaw), sl = d.on ? 0 : clamp((G.ground.h(d.x + fx, d.z + fz) - G.ground.h(d.x - fx, d.z - fz)) / 2, -1, 1), top = d.on ? 4.5 : lerp(R.top, R.topTrail, G.land.trod(d.x, d.z)) + (fast ? R.boostTop : 0);
+        let a = -9.8 * sl / Math.hypot(1, sl) * .4; if (i.w) { if (d.v < R.first) d.v = R.first; a += d.v < top ? R.accel * (fast ? R.boostAccel : 1) * (1.12 - Math.pow(d.v / top, 3)) : -4; } else a -= d.v > 0 ? 1.6 + .14 * d.v : 0; if (d.on && d.v > top) a -= 16;
         if (i.s) { if (d.v > .2) a -= 15; else a -= 5; } d.v = clamp(d.v + a * dt, i.s ? -1.7 : 0, 22); if (!i.s && !i.w && d.v < .25) d.v = 0;
         if (leapNow && d.v < 0) d.v = 0;
-        if (leapNow) { d.airT = 0; d.buf = 0; d.free = false; if (d.v >= R.leapNeeds || i.canFly) { d.mode = 'air'; if (i.canFly) d.v = Math.max(d.v, d.on ? 9 : 7.5); d.vy = R.leapUp + Math.max(0, d.vy) * .5; d.on = null; say('leap'); } else { d.mode = 'air'; d.flop = true; d.vy = 2.7; d.v = Math.max(d.v, 2.6); d.on = null; say('hop'); } }
+        if (leapNow) { d.airT = 0; d.buf = 0; d.free = false; if (d.v >= R.leapNeeds || i.canFly) { d.mode = 'air'; if (i.canFly) d.v = Math.max(d.v, d.on ? 9 : 7.5); d.vy = R.leapUp[i.leap || 0] + Math.max(0, d.vy) * .5; if (!i.canFly) d.v = Math.min(24, d.v + R.leapFast[i.leap || 0]); d.on = null; say('leap'); } else { d.mode = 'air'; d.flop = true; d.vy = 2.7; d.v = Math.max(d.v, 2.6); d.on = null; say('hop'); } }
       }
     }
     if (d.mode === 'ground') {
@@ -47,7 +50,7 @@
     if (d.mode === 'fly' && !i.canFly) { d.mode = 'air'; say('sinks'); }
     if (d.mode === 'fly') {
       steer(i.s ? 80 : 66, true); let t = clamp(i.pitch / D + 11, R.climbMin, R.climbMax); if (i.s) t = Math.min(t, 0) * .7 + 5; else if (d.v < R.stall) t = Math.min(t, -8 - (R.stall - d.v) * 7); if (d.y > R.ceiling) t = Math.min(t, (R.ceiling - d.y) * .5);
-      d.climb += clamp((t - d.climb) * 4.5, -95, 70) * dt; const c = d.climb * D; d.v = clamp(d.v + ((i.w ? R.push : 0) - R.drag * d.v * d.v - R.g * Math.sin(c) - (i.s ? 9 : 0)) * dt, i.s ? Math.min(d.v, 1.4) : 3, 32);
+      d.climb += clamp((t - d.climb) * 4.5, -95, 70) * dt; const c = d.climb * D; d.v = clamp(d.v + ((i.w ? R.push + (fast ? R.boostPush : 0) : 0) - R.drag * d.v * d.v - R.g * Math.sin(c) - (i.s ? 9 : 0)) * dt, i.s ? Math.min(d.v, 1.4) : 3, 32);
       d.vy = d.v * Math.sin(c) - (i.s ? 2.5 : 0); const h = d.v * Math.cos(c); dx = Math.sin(d.yaw) * h * dt; dz = Math.cos(d.yaw) * h * dt;
       /* a gentle hand towards the roof you are coming down on */
       if (d.climb < 2 || i.s) for (const o of G.solids) { const ox = o.x - d.x, oz = o.z - d.z, q = Math.hypot(ox, oz); if (q > 14 || q < 1) continue; const up = d.y - (o.roofY === undefined ? d.y : o.roofY); if (up < 0 || up > 11) continue; const along = (ox * dx + oz * dz) / (Math.hypot(dx, dz) || 1); if (along < 0) continue; const sx = ox - dx / (Math.hypot(dx, dz) || 1) * along, sz = oz - dz / (Math.hypot(dx, dz) || 1) * along, sl = Math.hypot(sx, sz) || 1, p = Math.min(1.5, sl) * dt; dx += sx / sl * p; dz += sz / sl * p; }
@@ -56,7 +59,7 @@
     const [nx, nz, hit] = walls(d.x, d.z, d.y + Math.min(0, d.vy * dt), 1.5, d.x + dx, d.z + dz); if (hit && d.bumpT < 0) { say('bump', d.v); d.bumpT = .5; d.v *= hit > 1 ? .25 : .7; if (hit > 1 && d.mode === 'fly') { d.mode = 'air'; d.vy = 1; } }
     d.x = nx; d.z = nz; d.y += d.vy * dt; const s = G.surface(nx, nz, d.y, 1.7), over = G.ground.kind(nx, nz) === 'water' && !s.solid;
     if (over) { if (d.y <= WATER) { d.mode = 'swim'; d.y = WATER; d.shore = 0; d.climb = 0; d.bank = 0; say('splash', -d.vy); } }
-    else if (d.y <= s.h) { const e = .8, up = s.solid ? 0 : (G.ground.h(nx + Math.sin(d.yaw) * e, nz + Math.cos(d.yaw) * e) - G.ground.h(nx, nz)) / e; const hard = Math.max(0, -d.vy); /* flying into a slope makes you skid, only a real drop throws you off */ land(hard < 9.4 && d.fromFly ? Math.min(9.4, hard + Math.max(0, clamp(up, -1, 1)) * d.v * .3) : hard, { h: s.h, solid: s.solid }); }
+    else if (d.y <= s.h) { const e = .8, up = s.solid ? 0 : (G.ground.h(nx + Math.sin(d.yaw) * e, nz + Math.cos(d.yaw) * e) - G.ground.h(nx, nz)) / e; const hard = Math.max(0, -d.vy); /* flying into a slope makes you skid, only a real drop throws you off */ land(hard < 9.4 && d.fromFly ? Math.min(9.4, hard + Math.max(0, clamp(up, -1, 1)) * d.v * .3) : Math.max(0, hard + clamp(up, -1.2, 0) * d.v * .9), { /* coming down along a downhill slope is soft */  h: s.h, solid: s.solid }); }
     return ev;
   };
 
