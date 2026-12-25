@@ -8,7 +8,7 @@
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, .1, 6000), fin = LOOK.finisher(r, 1); scene.fog = new THREE.FogExp2(LOOK.FOG, .0055);
     const moon = new THREE.DirectionalLight(new THREE.Color(.40, .66, .90), .62); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -.0008; moon.shadow.normalBias = .03; moon.shadow.radius = 1.5; scene.add(moon, moon.target);
     const sky = new THREE.HemisphereLight(new THREE.Color(.13, .20, .40), new THREE.Color(.07, .06, .13), .42); scene.add(sky);
-    U.uSit = { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 0, .01)) }; U.uFire.value.set(9e3, 0, 9e3); U.uLamp.value.set(9e3, 0, 9e3);
+    U.uDawn = fin.mat.uniforms.dawn; U.uSit = { value: Array.from({ length: 5 }, () => new THREE.Vector3(0, 0, .01)) }; U.uFire.value.set(9e3, 0, 9e3); U.uLamp.value.set(9e3, 0, 9e3);
     
     const way = new THREE.Vector3(-.58, .50, .46).normalize(); let last = -1;
     const S = G.stage = {

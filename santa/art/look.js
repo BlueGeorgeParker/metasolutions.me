@@ -95,9 +95,9 @@ var LOOK = (function () {
   function finisher(renderer, pixel) {
     const [A, B] = pairTable(), S = 2; let rt = null;
     const mat = new THREE.ShaderMaterial({
-      uniforms: { tC: { value: null }, tD: { value: null }, tA: { value: A }, tB: { value: B }, px: { value: pixel }, res: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2(0.1, 6000) }, expo: { value: 1 }, view: { value: new THREE.Vector2() } },
+      uniforms: { tC: { value: null }, tD: { value: null }, tA: { value: A }, tB: { value: B }, px: { value: pixel }, res: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2(0.1, 6000) }, expo: { value: 1 }, dawn: { value: 0 }, view: { value: new THREE.Vector2() } },
       vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', depthTest: false, depthWrite: false,
-      fragmentShader: `uniform sampler2D tC,tD,tA,tB;uniform float px,expo;uniform vec2 res,nf,view;
+      fragmentShader: `uniform sampler2D tC,tD,tA,tB;uniform float px,expo,dawn;uniform vec2 res,nf,view;
       float bay(vec2 a){a=floor(a);return fract(dot(a,vec2(.5,a.y*.75)));}
       float b4(vec2 a){return bay(.5*a)*.25+bay(a);}
       float dep(vec2 c){float z=texture2D(tD,(c*2.+1.)/res).x*2.-1.;return 2.*nf.x*nf.y/(nf.y+nf.x-z*(nf.y-nf.x));}
@@ -109,6 +109,7 @@ var LOOK = (function () {
         float e=smoothstep(.12,.5,(d-m)/max(m,.4))*smoothstep(8.,5.,m);
         e=max(e,step(22.,d-m)*smoothstep(24.,18.,m)); k*=1.-.72*e;
         vec2 q=(c*px/view-.5)*2.; k*=1.-.34*smoothstep(.55,1.55,length(q*vec2(1.,.9)));
+        k*=mix(vec3(1.),vec3(2.5,1.62,1.12),dawn*dawn); k+=vec3(.030,.014,.012)*dawn*dawn; /* the sun coming */
         k*=expo; k=k*(1.+k*.10)/(1.+k*.72); k=pow(max(k,0.),vec3(.4545));
         k=mix(vec3(dot(k,vec3(.3,.59,.11))),k,1.09); k=mix(k,k*k*(3.-2.*k),.45);
         float t=b4(c); vec3 g=clamp(k,0.,.999)*32.; g+=(b4(c+vec2(2.,1.))-.5)*.8; g=clamp(floor(g),0.,31.);

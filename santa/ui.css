@@ -30,3 +30,6 @@ html,body{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;
 #wait.stopped button{min-width:210px}
 #purse em{font-style:normal;margin-left:26px;font-variant-numeric:lining-nums}
 @media (max-width:640px){#purse{flex-wrap:wrap;justify-content:center;width:270px}#purse em{flex-basis:100%;margin:3px 0 0;text-align:center}}
+#dawn{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 1px 8px #000b;font-variant-numeric:lining-nums tabular-nums}#dawn.on{opacity:1}#dawn.soon{color:#ffb16a;font-weight:700}#sky{white-space:pre-line}
+.touch #dawn{bottom:auto;top:46px;font-size:17px}@media (max-width:640px){.touch #dawn{top:74px}}
+#wait.lost{background:linear-gradient(#04050b33,#04050bcc);font-size:46px;text-align:center;text-shadow:0 2px 18px #000c}#wait.lost p{all:unset;font-size:20px;max-width:26em;padding:0 20px}#wait.lost button{font-size:20px;background:#f3ead9;color:#1b2330;font-weight:700;text-shadow:none}

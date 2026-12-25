@@ -15,6 +15,8 @@ G.N = {
     { id: 'rack',   price: 10, after: 10, x: -6.2, z: -3.2 }, /* flies for good */
     { id: 'canvas', price: 15, after: 13, x: 4.9,  z: 0.1 }
   ],
+  /* sunrises. Each comes `mins` minutes after the one before; by then `homes` must be done in all, or everything is lost. Every friend adds `friend` of a stretch's homes, for the part of it he was there */
+  nights: [{ homes: 5, mins: 18 }, { homes: 14, mins: 25 }, { homes: 25, mins: 24 }, { homes: 40, mins: 28 }, { homes: 60, mins: 32 }, { homes: 90, mins: 42 }, { homes: 152, mins: 80 }], friend: .25,
   bag: 3,
   foot: { fresh: 2.6, freshFast: 3.8, trod: 4.2, trodFast: 5.6, room: 1.8, roomFast: 3.0, step: 0.72, jump: 3.6 },
   ride: { first: 2.5, accel: 7, top: 13, topTrail: 15, leapNeeds: 9, leapUp: [5, 7.6, 11.4], leapFast: [0, 3, 4.5], /* before, after the first jump, after the second: how high, and how much quicker he is in the air */ gravity: 14, push: 6, drag: 0.0185, g: 9.8, climbMin: -40, climbMax: 25, stall: 7, carrotSecs: 10, boostTop: 7, boostAccel: 2, boostPush: 9, boostSecs: 3, boostRest: 6, ceiling: 260, cloud: 120 }

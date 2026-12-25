@@ -3,7 +3,7 @@
    It speaks the PeerJS server's language: {type, src, dst, payload} over a web socket. */
 (function () {
   'use strict';
-  const MEET = 'wss://0.peerjs.com/peerjs?key=peerjs', STUN = 'stun:stun.l.google.com:19302', SITE = 'https://rogueacademia.net/santa/', V = 1, MOST = 4;
+  const MEET = 'wss://0.peerjs.com/peerjs?key=peerjs', STUN = 'stun:stun.l.google.com:19302', SITE = 'https://rogueacademia.net/santa/', V = 2, MOST = 4;
   const q = new URLSearchParams(location.search).get('meet'), local = q && /^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(q) ? q + '/peerjs?key=peerjs' : ''; /* tests bring their own meeting place on this computer */
   const word = n => { const a = new Uint8Array(n), s = 'abcdefghjkmnpqrstuvwxyz23456789'; crypto.getRandomValues(a); return Array.from(a, v => s[v % s.length]).join(''); };
   const N = G.net = { role: '', me: 0, most: MOST, code: (location.hash.match(/^#with=([a-z0-9]{6,20})$/) || [])[1] || '', on: {}, peers: new Map(), get live() { return N.role === 'guest' || N.peers.size > 0; } };
