@@ -28,3 +28,5 @@ html,body{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;
 .touch #talk{bottom:calc(16px + env(safe-area-inset-bottom))}.touch #talk button{min-height:46px}.touch #talk b{display:none}.touch #purse{font-size:18px}.paused #btnq,.talking #btnq,.talking #btne,.talking #btns,.talking #stick,.talking #tip{display:none!important}
 #invite{display:grid;gap:9px}#invite p{margin:0}#invite input{font:15px/1.3 Consolas,monospace;color:inherit;background:#0006;border:0;border-radius:7px;padding:9px;width:100%;box-sizing:border-box}.touch #invite button{min-height:46px}
 #wait.stopped button{min-width:210px}
+#purse em{font-style:normal;margin-left:26px;font-variant-numeric:lining-nums}
+@media (max-width:640px){#purse{flex-wrap:wrap;justify-content:center;width:270px}#purse em{flex-basis:100%;margin:3px 0 0;text-align:center}}
