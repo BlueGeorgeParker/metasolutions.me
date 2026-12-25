@@ -2,9 +2,9 @@
 (function () {
   'use strict';
   G.makeStage = () => {
-    let light = ''; try { light = sessionStorage.getItem('santa-light') || ''; } catch (e) { } /* set by game.js when a phone's graphics stopped: fewer, bigger pixels and no moon shadows */
+    const light = G.light || ''; /* set by game.js when a phone's graphics stopped before: fewer, bigger pixels, plainer snow far off and no moon shadows */
     const U = LOOK.U, ROWS = light ? 200 : 283, phone = matchMedia('(pointer: coarse)').matches || /touch/.test(location.search), r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: phone /* iPhones can show an empty screen between two pictures */ });
-    r.setPixelRatio(1); r.shadowMap.enabled = !light; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.domElement.style.imageRendering = 'pixelated'; document.body.appendChild(r.domElement);
+    r.setPixelRatio(1); r.shadowMap.enabled = !light; if (light) r.capabilities.getMaxAnisotropy = () => 1; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.domElement.style.imageRendering = 'pixelated'; document.body.appendChild(r.domElement);
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, .1, 6000), fin = LOOK.finisher(r, 1); scene.fog = new THREE.FogExp2(LOOK.FOG, .0055);
     const moon = new THREE.DirectionalLight(new THREE.Color(.40, .66, .90), .62); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -.0008; moon.shadow.normalBias = .03; moon.shadow.radius = 1.5; scene.add(moon, moon.target);
     const sky = new THREE.HemisphereLight(new THREE.Color(.13, .20, .40), new THREE.Color(.07, .06, .13), .42); scene.add(sky);
