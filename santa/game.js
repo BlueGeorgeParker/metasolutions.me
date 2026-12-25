@@ -1,15 +1,18 @@
 /* The game: what you can do, in what order, and the camera. Movement is in move.js, numbers in numbers.js, pictures in art/. */
-(function () {
+(async function () {
   'use strict';
+  /* the loading bar: ui.css moves it while the files arrive, then each step of building fills more of what is left. Building blocks the page, so each step lets it draw first. */
+  const bar = document.querySelector('#wait i'), had = bar ? new DOMMatrix(getComputedStyle(bar).transform).a : 0, fill = part => new Promise(r => { if (bar) { bar.style.animation = 'none'; bar.style.transform = 'scaleX(' + (had + (1 - had) * part) + ')'; } requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 200); });
+  await fill(.2);
   const N = G.N, D = Math.PI / 180, { clamp, lerp, ss } = G, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), $ = id => document.getElementById(id), KEY = 'santa-game-2', wrap = G.wrap;
   const LOOK = { belly: .55, tall: 1, skin: 1, beard: 0, beardCol: 0, coat: 0 };
   const fresh = () => ({ v: 2, look: Object.assign({}, LOOK), step: 'look', woke: false, gave: 0, first: 0, sparks: 3, ready: 0, hand: 0, got: {}, poured: 0, done: {}, bites: {}, cookies: 0, carrots: 0, lift: 0, seen: {}, sky: -1, at: null, deer: null, trail: null, opts: { mouse: 1, vol: 1 } });
   const read = k => { try { const s = JSON.parse(localStorage.getItem(k)); return s && s.v === 2 ? Object.assign(fresh(), s) : null; } catch (e) { return null; } };
   let S = G.S = read(KEY) || fresh();
   const CAMP = { deer: [-4, -2.2, .9], santa: [-.4, 2.2, Math.PI], elf: [2.5, -.4, -1.9] };
-  const T = G.stage || G.makeStage(), cam = T.cam, U = T.U; const before = new Set(T.scene.children); G.makeLand(T); U.uFire.value.set(9e3, 0, 9e3);
+  const T = G.stage || G.makeStage(), cam = T.cam, U = T.U; await fill(.45); const before = new Set(T.scene.children); G.makeLand(T); U.uFire.value.set(9e3, 0, 9e3);
   { /* inside a house the snow, sky and weather are put away (homes.js calls this) */ const out = T.scene.children.filter(o => !before.has(o) && !o.isLight), was = new Map(); let inn = false; G.land.indoors = on => { if (on === inn) return; inn = on; for (const o of out) if (on) { was.set(o, o.visible); o.visible = false; } else o.visible = was.get(o); }; }
-  const santa = G.makeSanta(S.look), deer = G.makeDeer(), elf = G.makeElf(0), figs = [santa, deer, elf]; let elf2 = null; T.scene.add(santa, deer, elf);
+  await fill(.6); const santa = G.makeSanta(S.look), deer = G.makeDeer(), elf = G.makeElf(0), figs = [santa, deer, elf]; let elf2 = null; T.scene.add(santa, deer, elf);
   const far = G.makeFarHomes(G.homes); T.scene.add(far.group);
 
   /* ---- time: scenes are written as steps that wait on game time ---- */
@@ -214,5 +217,5 @@
     if (!G.game || !G.game.skip) T.draw();
   };
   G.game = { frame, get S() { return S; }, get mode() { return mode; }, get deer() { return dee; }, get man() { return man; }, get room() { return inRoom; }, live, things, held, hit, cam, step, set yaw(v) { yaw = v; }, get yaw() { return yaw; }, set pitch(v) { pitch = v; }, get pitch() { return pitch; }, elfAt, choices, get outline() { return outline; }, manual: false, figs, santa, elf, deerFig: deer };
-  let pt = performance.now(); const loop = n => { requestAnimationFrame(loop); const d = (n - pt) / 1000; pt = n; if (!G.game.manual) frame(Math.max(0, d)); }; frame(1 / 60); const w = $('wait'); if (w) w.remove(); requestAnimationFrame(loop); window.READY = performance.now();
+  await fill(.75); let pt = performance.now(); const loop = n => { requestAnimationFrame(loop); const d = (n - pt) / 1000; pt = n; if (!G.game.manual) frame(Math.max(0, d)); }; frame(1 / 60); await fill(1); pt = performance.now(); const w = $('wait'); if (w) w.remove(); requestAnimationFrame(loop); window.READY = performance.now();
 })();
