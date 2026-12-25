@@ -3,14 +3,27 @@
   'use strict';
   /* the loading bar: ui.css moves it while the files arrive, then each step of building fills more of what is left. Building blocks the page, so each step lets it draw first. */
   const bar = document.querySelector('#wait i'), had = bar ? new DOMMatrix(getComputedStyle(bar).transform).a : 0, fill = part => new Promise(r => { if (bar) { bar.style.animation = 'none'; bar.style.transform = 'scaleX(' + (had + (1 - had) * part) + ')'; } requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 200); });
+  /* ---- when a phone's graphics stop: save and start again once with less to draw (stage.js), then say so instead of leaving a black screen ---- */
+  const LIGHT = 'santa-light'; let light = '', broken = false, ms = 0; try { light = sessionStorage.getItem(LIGHT) || ''; } catch (e) { }
+  const note = (box, t) => { const s = document.createElement('small'); s.textContent = t; box.append(s); };
+  const broke = G.broke = why => {
+    if (broken) return; broken = true; const t = G.stage; if (t) why += ' at ' + t.time.toFixed(1) + ' s, ' + Math.round(ms) + ' ms, ' + t.r.info.programs.length; try { save(); } catch (e) { }
+    const again = l => { try { l ? sessionStorage.setItem(LIGHT, l) : sessionStorage.removeItem(LIGHT); } catch (e) { why += ', no store'; return stopped(); } location.reload(); };
+    const stopped = () => { const old = document.getElementById('wait'), w = document.createElement('div'), b = document.createElement('button'); if (old) old.remove(); w.id = 'wait'; w.className = 'stopped'; b.textContent = 'Try again'; b.onclick = () => location.reload(); w.append('The picture stopped', b); note(w, (light ? light + ', then ' : '') + why); document.body.append(w); };
+    if (document.hidden) return addEventListener('visibilitychange', () => { if (!document.hidden) again(light); }); /* phones take the graphics away from pages left in the background */
+    if (light) stopped(); else setTimeout(() => again(why), 800);
+  };
+  if (light && bar) note(bar.parentNode.parentNode, 'Starting again: ' + light);
   await fill(.2);
+  /* after a stop a phone can refuse the graphics for a few seconds, so ask again for a while */
+  if (!G.stage) for (let i = 0; ; i++) try { G.makeStage(); break; } catch (e) { if (i > 11) throw e; await new Promise(r => setTimeout(r, 800)); }
   const N = G.N, D = Math.PI / 180, { clamp, lerp, ss } = G, V = (x, y, z) => new THREE.Vector3(x || 0, y || 0, z || 0), $ = id => document.getElementById(id), KEY = 'santa-game-2', wrap = G.wrap;
   const LOOK = { belly: .55, tall: 1, skin: 1, beard: 0, beardCol: 0, coat: 0 };
   const fresh = () => ({ v: 2, look: Object.assign({}, LOOK), step: 'look', woke: false, gave: 0, first: 0, sparks: 3, ready: 0, hand: 0, got: {}, poured: 0, done: {}, bites: {}, cookies: 0, carrots: 0, lift: 0, seen: {}, sky: -1, at: null, deer: null, trail: null, opts: { mouse: 1, vol: 1 } });
   const read = k => { try { const s = JSON.parse(localStorage.getItem(k)); return s && s.v === 2 ? Object.assign(fresh(), s) : null; } catch (e) { return null; } };
   let S = G.S = read(KEY) || fresh();
   const CAMP = { deer: [-4, -2.2, .9], santa: [-.4, 2.2, Math.PI], elf: [2.5, -.4, -1.9] };
-  const T = G.stage || G.makeStage(), cam = T.cam, U = T.U; await fill(.45); const before = new Set(T.scene.children); G.makeLand(T); U.uFire.value.set(9e3, 0, 9e3);
+  const T = G.stage, cam = T.cam, U = T.U; await fill(.45); const before = new Set(T.scene.children); G.makeLand(T); U.uFire.value.set(9e3, 0, 9e3);
   { /* inside a house the snow, sky and weather are put away (homes.js calls this) */ const out = T.scene.children.filter(o => !before.has(o) && !o.isLight), was = new Map(); let inn = false; G.land.indoors = on => { if (on === inn) return; inn = on; for (const o of out) if (on) { was.set(o, o.visible); o.visible = false; } else o.visible = was.get(o); }; }
   await fill(.6); const santa = G.makeSanta(S.look), deer = G.makeDeer(), elf = G.makeElf(0), figs = [santa, deer, elf]; let elf2 = null; T.scene.add(santa, deer, elf);
   const far = G.makeFarHomes(G.homes); T.scene.add(far.group);
@@ -217,17 +230,11 @@
     if (!G.game || !G.game.skip) T.draw();
   };
   G.game = { frame, get S() { return S; }, get mode() { return mode; }, get deer() { return dee; }, get man() { return man; }, get room() { return inRoom; }, live, things, held, hit, cam, step, set yaw(v) { yaw = v; }, get yaw() { return yaw; }, set pitch(v) { pitch = v; }, get pitch() { return pitch; }, elfAt, choices, get outline() { return outline; }, manual: false, figs, santa, elf, deerFig: deer };
-  /* ---- when a phone's graphics stop: save and start again once with less to draw (stage.js), then say so instead of leaving a black screen ---- */
-  let broken = false; const broke = why => {
-    if (broken) return; broken = true; why += ' at ' + Math.round(T.time) + ' s'; try { save(); } catch (e) { }
-    const again = l => { try { l ? sessionStorage.setItem('santa-light', l) : sessionStorage.removeItem('santa-light'); } catch (e) { } location.reload(); };
-    if (document.hidden) return addEventListener('visibilitychange', () => { if (!document.hidden) again(T.light); }); /* phones take the graphics away from pages left in the background */
-    if (!T.light) return again(why);
-    const w = document.createElement('div'), b = document.createElement('button'), s = document.createElement('small'); w.id = 'wait'; w.className = 'stopped'; w.append('The picture stopped', b, s); b.textContent = 'Try again'; b.onclick = () => again(T.light); s.textContent = T.light + ', then ' + why; document.body.append(w);
-  };
   T.r.domElement.addEventListener('webglcontextlost', () => broke('lost'));
+  /* on phones the houses' warm-up (art/homes.js) waits: a few seconds, or after a stop until the first house has been left */
+  const HL = G.homeLights; if (T.phone && HL && !HL.user) HL.user = 'wait';
   const allBlack = () => { const g = T.r.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 60) return false; return true; }, looks4 = T.phone ? [.5, 2, 5] : [];
   /* on a phone the first picture is handed over one piece at a time: all the snow at once is a very long job */
   const whole = T.r.render; if (T.phone) T.r.render = (s, c) => { whole.call(T.r, s, c); T.r.getContext().finish(); };
-  await fill(.75); let pt = performance.now(); const loop = n => { requestAnimationFrame(loop); const d = (n - pt) / 1000; pt = n; if (G.game.manual || broken) return; try { frame(Math.max(0, d)); } catch (e) { if (T.phone) broke('error ' + e.message); throw e; } if (T.time > looks4[0] && !document.hidden) { looks4.shift(); if (allBlack()) broke('black'); } }; frame(1 / 60); T.r.render = whole; await fill(1); pt = performance.now(); const w = $('wait'); if (w) w.remove(); requestAnimationFrame(loop); window.READY = performance.now();
-})();
+  await fill(.75); let pt = performance.now(); const loop = n => { requestAnimationFrame(loop); if (light && n - pt < 30) return; const d = (n - pt) / 1000; pt = n; if (G.game.manual || broken) return; const t0 = performance.now(); try { frame(Math.max(0, d)); } catch (e) { if (T.phone) broke('error ' + e.message); throw e; } if (T.phone) { T.r.getContext().finish(); /* never let pictures pile up */ ms += (performance.now() - t0 - ms) * .2; if (HL && HL.user === 'wait' && !light && T.time > 6) { HL.user = null; HL.rest(); } } if (T.time > looks4[0] && !document.hidden) { looks4.shift(); if (allBlack()) broke('black'); } }; frame(1 / 60); T.r.render = whole; await fill(1); pt = performance.now(); const w = $('wait'); if (w) w.remove(); requestAnimationFrame(loop); window.READY = performance.now();
+})().catch(e => { if (G.broke) G.broke('error ' + e.message); throw e; });
