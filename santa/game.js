@@ -217,5 +217,17 @@
     if (!G.game || !G.game.skip) T.draw();
   };
   G.game = { frame, get S() { return S; }, get mode() { return mode; }, get deer() { return dee; }, get man() { return man; }, get room() { return inRoom; }, live, things, held, hit, cam, step, set yaw(v) { yaw = v; }, get yaw() { return yaw; }, set pitch(v) { pitch = v; }, get pitch() { return pitch; }, elfAt, choices, get outline() { return outline; }, manual: false, figs, santa, elf, deerFig: deer };
-  await fill(.75); let pt = performance.now(); const loop = n => { requestAnimationFrame(loop); const d = (n - pt) / 1000; pt = n; if (!G.game.manual) frame(Math.max(0, d)); }; frame(1 / 60); await fill(1); pt = performance.now(); const w = $('wait'); if (w) w.remove(); requestAnimationFrame(loop); window.READY = performance.now();
+  /* ---- when a phone's graphics stop: save and start again once with less to draw (stage.js), then say so instead of leaving a black screen ---- */
+  let broken = false; const broke = why => {
+    if (broken) return; broken = true; why += ' at ' + Math.round(T.time) + ' s'; try { save(); } catch (e) { }
+    const again = l => { try { l ? sessionStorage.setItem('santa-light', l) : sessionStorage.removeItem('santa-light'); } catch (e) { } location.reload(); };
+    if (document.hidden) return addEventListener('visibilitychange', () => { if (!document.hidden) again(T.light); }); /* phones take the graphics away from pages left in the background */
+    if (!T.light) return again(why);
+    const w = document.createElement('div'), b = document.createElement('button'), s = document.createElement('small'); w.id = 'wait'; w.className = 'stopped'; w.append('The picture stopped', b, s); b.textContent = 'Try again'; b.onclick = () => again(T.light); s.textContent = T.light + ', then ' + why; document.body.append(w);
+  };
+  T.r.domElement.addEventListener('webglcontextlost', () => broke('lost'));
+  const allBlack = () => { const g = T.r.getContext(), w = g.drawingBufferWidth, h = g.drawingBufferHeight, px = new Uint8Array(w * h * 4); g.readPixels(0, 0, w, h, g.RGBA, g.UNSIGNED_BYTE, px); for (let i = 0; i < px.length; i += 4) if (px[i] + px[i + 1] + px[i + 2] > 60) return false; return true; }, looks4 = T.phone ? [.5, 2, 5] : [];
+  /* on a phone the first picture is handed over one piece at a time: all the snow at once is a very long job */
+  const whole = T.r.render; if (T.phone) T.r.render = (s, c) => { whole.call(T.r, s, c); T.r.getContext().finish(); };
+  await fill(.75); let pt = performance.now(); const loop = n => { requestAnimationFrame(loop); const d = (n - pt) / 1000; pt = n; if (G.game.manual || broken) return; try { frame(Math.max(0, d)); } catch (e) { if (T.phone) broke('error ' + e.message); throw e; } if (T.time > looks4[0] && !document.hidden) { looks4.shift(); if (allBlack()) broke('black'); } }; frame(1 / 60); T.r.render = whole; await fill(1); pt = performance.now(); const w = $('wait'); if (w) w.remove(); requestAnimationFrame(loop); window.READY = performance.now();
 })();

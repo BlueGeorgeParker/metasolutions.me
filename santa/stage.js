@@ -2,8 +2,9 @@
 (function () {
   'use strict';
   G.makeStage = () => {
-    const U = LOOK.U, ROWS = 283, phone = matchMedia('(pointer: coarse)').matches || /touch/.test(location.search), r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    r.setPixelRatio(1); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.domElement.style.imageRendering = 'pixelated'; document.body.appendChild(r.domElement);
+    let light = ''; try { light = sessionStorage.getItem('santa-light') || ''; } catch (e) { } /* set by game.js when a phone's graphics stopped: fewer, bigger pixels and no moon shadows */
+    const U = LOOK.U, ROWS = light ? 200 : 283, phone = matchMedia('(pointer: coarse)').matches || /touch/.test(location.search), r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: phone /* iPhones can show an empty screen between two pictures */ });
+    r.setPixelRatio(1); r.shadowMap.enabled = !light; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.domElement.style.imageRendering = 'pixelated'; document.body.appendChild(r.domElement);
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, .1, 6000), fin = LOOK.finisher(r, 1); scene.fog = new THREE.FogExp2(LOOK.FOG, .0055);
     const moon = new THREE.DirectionalLight(new THREE.Color(.40, .66, .90), .62); moon.castShadow = true; moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -.0008; moon.shadow.normalBias = .03; moon.shadow.radius = 1.5; scene.add(moon, moon.target);
     const sky = new THREE.HemisphereLight(new THREE.Color(.13, .20, .40), new THREE.Color(.07, .06, .13), .42); scene.add(sky);
@@ -11,7 +12,7 @@
     
     const way = new THREE.Vector3(-.58, .50, .46).normalize(); let last = -1;
     const S = G.stage = {
-      r, scene, cam, fin, moon, sky, U, phone, PIXEL: 3, time: 0, poseRate: 24, posed: false, dt: 0,
+      r, scene, cam, fin, moon, sky, U, phone, light, PIXEL: 3, time: 0, poseRate: 24, posed: false, dt: 0,
       /* call first each frame. posed is true when the figures should take a new pose this frame */
       tick(dt) { S.dt = dt; S.time += dt; const k = Math.floor(S.time * S.poseRate); S.posed = k !== last; if (S.posed) last = k; U.uT.value = S.time; const t = S.time; U.uGust.value = .62 + .26 * Math.sin(t * .43) + .14 * Math.sin(t * 1.13 + 1); },
       /* the moon's shadow covers a square of 2*half metres round p */
