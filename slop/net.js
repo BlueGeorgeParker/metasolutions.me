@@ -1,5 +1,5 @@
 const q = new URLSearchParams(location.search).get('meet'), local = q && /^ws:\/\/(127\.0\.0\.1|localhost):\d+$/.test(q) ? q + '/peerjs?key=peerjs' : '';
-const MEET = local || 'wss://0.peerjs.com/peerjs?key=peerjs', ICE = { iceServers: local ? [] : [{ urls: 'stun:stun.l.google.com:19302' }] }, V = 1;
+const MEET = local || 'wss://0.peerjs.com/peerjs?key=peerjs', ICE = { iceServers: local ? [] : [{ urls: 'stun:stun.l.google.com:19302' }] }, V = 2;
 export const word = n => { const a = new Uint8Array(n), s = 'abcdefghjkmnpqrstuvwxyz23456789'; crypto.getRandomValues(a); return Array.from(a, v => s[v % s.length]).join(''); };
 const nap = ms => new Promise(r => setTimeout(r, ms));
 export class Sty {
