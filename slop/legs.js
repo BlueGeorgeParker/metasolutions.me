@@ -2,6 +2,7 @@ import * as THREE from 'three';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, L = (a, b, t) => a + (b - a) * t, clamp = (x, a, b) => Math.min(b, Math.max(a, x)), soft = (x, m) => m * Math.tanh(x / m), frac = x => x - Math.floor(x), { sin, cos, atan2, hypot, abs, sqrt, acos, asin, PI } = Math;
 const GAIT = [
   [0, .5, .70, .68, .25], [.6, .66, .66, .63, .245], [.9, .74, .62, .60, .23], [1.3, .83, .575, .55, .195], [1.75, .87, .53, .50, .16], [2.4, 1.03, .44, .42, .08], [3.2, 1.23, .37, .35, .03], [4.4, 1.52, .30, .29, .01]];
+const GALLOP = { lands: { BL: 0, BR: .10, FR: .50, FL: .62 }, front: .29, hind: .32, beat: 2.7, at: 4.4, lift: .085, fold: 1.35, early: .08 };
 const LIFT = [.030, .055], FOLD = [.75, 1.0];
 const ROLL = [.58, .42];
 const STRETCH = [.02, .025];
@@ -22,7 +23,7 @@ function soles(c) {
 const joint = (c, n) => { const a = c.b[c.B[n]].home, b = c.b[c.B[n + '2']].home, d = c.b[c.B[n + '3']].home, p = c.b[c.B[n]].parent, q = [a.x + b.x + d.x, a.y + b.y + d.y, a.z + b.z + d.z]; for (let o = p; o && o.home; o = o.parent) { q[0] += o.home.x; q[1] += o.home.y; q[2] += o.home.z; } return q; };
 export class Legs {
   constructor(c) {
-    this.g = { stride: .6, front: .66, hind: .63, lag: .25, f: 1 }; this.x = this.z = this.yaw = 0; this.vx = this.vz = this.om = 0; this.slow = this.haste = 0; this.fresh = true; this.moving = false; const sole = soles(c);
+    this.g = { stride: .6, front: .66, hind: .63, lag: .25, f: 1 }; this.x = this.z = this.yaw = 0; this.vx = this.vz = this.om = 0; this.slow = this.haste = this.gal = 0; this.fresh = true; this.moving = false; const sole = soles(c);
     c.feet = this.feet = LEGS.map(([n, lands, front]) => { const b = [n, n + '2', n + '3'].map(k => c.b[c.B[k]]), T = front ? FRONT : HIND, p1 = b[1].home, p2 = b[2].home, h = joint(c, n), y1 = p1.y, z1 = p1.z + T.knee, y2 = p2.y - T.longer, z2 = p2.z - T.knee, A = hypot(y1, z1), D = hypot(y2, z2), bend = atan2(z1, -y1) - atan2(z2, -y2), k0 = abs(bend);
       return { n, lands, front, b, T, p1, p2, y1, z1, y2, z2, X0: p1.x + p2.x, Y0: y1 + y2, Z0: z1 + z2, A, D, k0, sg: Math.sign(bend) || 1, rest: hypot(p1.x + p2.x, y1 + y2, z1 + z2), long: sqrt(A * A + D * D + 2 * A * D * cos(.07)), sole: sole[n], home: [h[0] + sole[n].mid, h[2] + sole[n].tip],
         up: 0, done: false, u: 0, T: .3, held: false, cap: 1, was: 0, eased: false, load: 1, since: 9, k: k0, k1: k0, want: k0, x: 0, z: 0, yaw: 0, y: 0, tip: 0, x0: 0, z0: 0, yaw0: 0, y0: 0, tip0: 0, tx: 0, tz: 0, tyaw: 0, h: .03 }; });
@@ -38,15 +39,16 @@ export class Legs {
     else { const k = 1 - Math.exp(-dt / .045), was = hypot(this.vx, this.vz); this.vx = L(this.vx, (dx * cos(yaw) - dz * sin(yaw)) / dt, k); this.vz = L(this.vz, (dx * sin(yaw) + dz * cos(yaw)) / dt, k); this.om = L(this.om, dy / dt, k); const gain = (hypot(this.vx, this.vz) - was) / dt; this.slow = L(this.slow, clamp(-gain / Math.max(was, .3), 0, 8), k); this.haste = L(this.haste, S(1, 6, gain), 1 - Math.exp(-dt / .1)); }
     const g = this.g, V = hypot(this.vx, this.vz) / sqrt(s), W = abs(this.om), sp = Math.min(4.6, V); let i = 1; while (i < GAIT.length - 1 && GAIT[i][0] < sp) i++; const p = GAIT[i - 1], q = GAIT[i], t = (sp - p[0]) / (q[0] - p[0]);
     g.stride = L(p[1], q[1], t); g.front = L(p[2], q[2], t); g.hind = L(p[3], q[3], t); g.lag = L(p[4], q[4], t); if (this.vz < 0) { const k = S(0, .4, -this.vz); g.lag = L(g.lag, .12, k); g.stride *= L(1, .72, k); }
+    const G = this.gal = c.gallop * c.gallop * (3 - 2 * c.gallop); if (G) { g.stride = L(g.stride, GALLOP.at / GALLOP.beat * (Math.max(V, 2) / GALLOP.at) ** .6, G); g.front = L(g.front, GALLOP.front, G); g.hind = L(g.hind, GALLOP.hind, G); }
     const turn = W > .1 ? 1.25 + .42 * W : 0, ft = turn * (1 - S(.8, 2.6, V)); g.f = Math.max(V / g.stride / sqrt(s), ft); const spin = ft > 0 ? S(.2, 1, ft * g.stride / Math.max(V, .05) - 1) : 0; g.front = L(g.front, .60, spin); g.hind = L(g.hind, .58, spin);
     let off = 0; for (const f of this.feet) { this.spot(c, f, 0, w0); f.err = hypot(f.x - w0.x, f.z - w0.z) / s + abs(atan2(sin(f.yaw - w0.yaw), cos(f.yaw - w0.yaw))) * .12; if (!f.held && (f.up || f.err > .022)) off = Math.max(off, f.err, f.up ? .03 : 0); }
     const go = V > .06 || W > .12; if (go && !this.moving && !off) { let best = 1; for (const f of this.feet) { const a = frac(this.mid(f) - (1 - (f.front ? g.front : g.hind)) / 2 - c.phase); best = Math.min(best, a); } c.phase += best + .001; } this.moving = go;
     if (off && !(V > .5)) g.f = Math.max(g.f, 1.55); g.f += this.haste * .7; this.step = go || off ? g.f * dt : 0; c.phase += this.step;
   }
-  mid(f) { return f.front ? f.lands - this.g.lag - (1 - this.g.front) / 2 : f.lands - (1 - this.g.hind) / 2; }
+  mid(f) { const D = f.front ? this.g.front : this.g.hind, at = f.front ? f.lands - this.g.lag : f.lands; return L(at, GALLOP.lands[f.n], this.gal) - (1 - D) / 2; }
   lift(c, f, T, h, u = 0) { f.up = 1; f.u = u; f.now = true; f.T = T; f.x0 = f.x; f.z0 = f.z; f.yaw0 = f.yaw; f.y0 = f.y; f.tip0 = f.tip; f.k1 = f.k; f.h = h; this.spot(c, f, T, w0); f.tx = w0.x; f.tz = w0.z; f.tyaw = w0.yaw; }
   place(c) {
-    const { dt, size: s, o } = c, g = this.g, V = hypot(this.vx, this.vz), run = S(2, 4, V), going = V > .06 || abs(this.om) > .12;
+    const { dt, size: s, o } = c, g = this.g, G = this.gal, more = L(1, GALLOP.fold, G), V = hypot(this.vx, this.vz), run = S(2, 4, V), going = V > .06 || abs(this.om) > .12;
     for (let i = 0; i < 4; i++) {
       const f = this.feet[i], set = f.front ? FRONT : HIND, D = f.front ? g.front : g.hind, air = 1 - D, par = f.b[0].parent;
       const l = frac(c.phase - this.mid(f) + .5) - .5; const into = l + air / 2, left = air / 2 - l, inside = into >= 0 && left > 0; if (!inside) f.done = false;
@@ -54,12 +56,12 @@ export class Legs {
       const ask = c.hold[f.n]; f.cap = ask <= 0 ? 1 : f.held && ask < .999 || f.cap < 1 && ask < f.was ? 0 : Math.min(1, f.cap + dt / .12); f.was = ask; const hold = c.hold[f.n] = Math.min(ask, f.cap); if (hold > .999) { f.held = true; continue; }
       if (f.held) { f.held = false; if (f.y > .012 || going && f.err > .15) { this.lift(c, f, clamp(.12 + f.y * .9 + f.err * .3, .12, .34), going ? .02 : .012); f.done = true; f.free = true; } else { f.up = 0; f.y = 0; f.since = 9; f.done = false; } f.want = f.k; f.load = 0; f.eased = true; }
       const beyond = !f.up && f.err > .29 + V * dt, late = beyond && left < .16 * g.f;
-      if (!f.up && !f.done && (beyond || inside && into < air * .45 && (going || f.err > .022))) { const far = going ? 1 : S(0, .22, f.err); this.lift(c, f, clamp(late ? .22 : Math.max(air, left) / Math.max(g.f, .5), .12, .42), L(L(.014, LIFT[0], far), LIFT[1], run), inside ? clamp(into / air, 0, .08) : 0); f.free = late; f.done = true; }
+      if (!f.up && !f.done && (beyond || inside && into < air * .45 && (going || f.err > .022))) { const far = going ? 1 : S(0, .22, f.err); this.lift(c, f, clamp(late ? .22 : Math.max(air, left) / Math.max(g.f, .5), .12, .42), L(L(L(.014, LIFT[0], far), LIFT[1], run), GALLOP.lift, G), inside ? clamp(into / air, 0, .08) : 0); f.free = late; f.done = true; }
       if (f.up) {
         const rate = f.free || !this.step ? dt / f.T : left <= 0 ? dt / .06 : clamp((1 - f.u) * this.step / Math.max(left + this.step, 1e-4), dt / .45, dt / .11); if (!f.now || f.free) f.u = Math.min(1, f.u + rate); f.now = false; const u = f.u, rest = f.free || !(left > 0) || !this.step ? (1 - u) * f.T : Math.min(f.T, left / Math.max(g.f, .5)), stand = going ? D / Math.max(g.f, .5) : 0;
         if (u < .86) { this.spot(c, f, rest + stand * (this.vz < 0 ? 1 - set.ahead : set.ahead), w0); const k = f.u < .5 ? 1 : 1 - Math.exp(-dt * 40 * (1 - S(.5, .86, u))); f.tx = L(f.tx, w0.x, k); f.tz = L(f.tz, w0.z, k); f.tyaw = L(f.tyaw, w0.yaw, k); }
-        const m = clamp((u - .02) / L(.93, .97, run), 0, 1), k = L(m * m * (3 - 2 * m), m, .33 * run), up = sin(PI * u ** .88) ** L(1, .7, run);
-        f.x = L(f.x0, f.tx, k); f.z = L(f.z0, f.tz, k); f.yaw = L(f.yaw0, f.tyaw, k); f.y = f.h * s * up + f.y0 * (1 - S(0, 1, u)); const big = clamp(f.h / LIFT[0], 0, 1), fold = L(FOLD[0], FOLD[1], run) * big; f.tip = L(f.tip0, fold, S(0, .34, u)) * (1 - S(.36, .93, u)); f.want = u < .47 ? L(f.k1, L(f.k0, L(set.fold[0], set.fold[1], run), big), S(0, .47, u)) : L(L(f.k0, L(set.fold[0], set.fold[1], run), big), set.down, S(.47, .97, u)); f.load = L(f.load, 0, 1 - Math.exp(-dt * 30)); f.since = 0; f.stand = Math.max(.12, stand || .4);
+        const m0 = clamp((u - .02) / L(.93, .97, run), 0, 1), m = f.front && G ? m0 + GALLOP.early * G * sin(PI * m0) : m0, k = L(m * m * (3 - 2 * m), m, .33 * run), up = sin(PI * u ** .88) ** L(1, .7, run);
+        f.x = L(f.x0, f.tx, k); f.z = L(f.z0, f.tz, k); f.yaw = L(f.yaw0, f.tyaw, k); f.y = f.h * s * up + f.y0 * (1 - S(0, 1, u)); const big = clamp(f.h / LIFT[0], 0, 1), fold = L(FOLD[0], FOLD[1], run) * big; f.tip = L(f.tip0, fold, S(0, .34, u)) * (1 - S(.36, .93, u)); f.want = u < .47 ? L(f.k1, L(f.k0, L(set.fold[0], set.fold[1], run) * more, big), S(0, .47, u)) : L(L(f.k0, L(set.fold[0], set.fold[1], run) * more, big), set.down, S(.47, .97, u)); f.load = L(f.load, 0, 1 - Math.exp(-dt * 30)); f.since = 0; f.stand = Math.max(.12, stand || .4);
         if (u >= 1) { f.up = 0; f.y = 0; f.tip = 0; f.free = false; }
       } else {
         const ax = f.x - this.x, az = f.z - this.z, back = f.home[1] - (ax * sin(this.yaw) + az * cos(this.yaw)) / s; f.since += dt; f.load = L(f.load, 1, 1 - Math.exp(-dt * (f.eased ? 9 : 22))); if (f.load > .96) f.eased = false; f.tip = L(f.tip, L(ROLL[0], ROLL[1], run) * S(.11, .30, back), 1 - Math.exp(-dt * 40)); f.y = 0;

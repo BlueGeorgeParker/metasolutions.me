@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { B } from './skin.js?v=68153c08';
+import { B } from './skin.js?v=fbba197a';
 const IN = .13, OUT = .3;
 const BEAT = 60 / 110;
 const EAR = { speed: 21, damp: .3, most: .95 };

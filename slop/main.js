@@ -4,12 +4,12 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { makeWorld, ground, STY, SLOP } from './world.js?v=68153c08';
-import { loadPig, Pig } from './pig.js?v=68153c08';
-import { POSTURES } from './posture.js?v=68153c08';
-import { EMOTES } from './emotes.js?v=68153c08';
-import { GAMES } from './games.js?v=68153c08';
-import { Sty, word } from './net.js?v=68153c08';
+import { makeWorld, ground, STY, SLOP } from './world.js?v=fbba197a';
+import { loadPig, Pig } from './pig.js?v=fbba197a';
+import { POSTURES } from './posture.js?v=fbba197a';
+import { EMOTES } from './emotes.js?v=fbba197a';
+import { GAMES } from './games.js?v=fbba197a';
+import { Sty, word } from './net.js?v=fbba197a';
 const $ = id => document.getElementById(id), S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, L = (a, b, t) => a + (b - a) * t, v3 = (x, y, z) => new THREE.Vector3(x, y, z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (a, b, d) => a + wrap(b - a) * d;
 const HOME = /^(localhost|127\.0\.0\.1)$/.test(location.hostname), SITE = 'https://rogueacademia.net/slop/', store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.6;
@@ -51,7 +51,7 @@ let told = 0; const say = (t, s = 0, key) => { const a = $('ask'); a.textContent
 const ACTS = { ...POSTURES, ...EMOTES }, ORDER = ['', ...Object.keys(ACTS)], KEYS = { Space: 'jump', KeyC: 'sit', KeyZ: 'lie', ...Object.fromEntries(Object.keys(EMOTES).map((e, i) => ['Digit' + (i + 1), e])) }; let act = '', actEnds = 0, actWas = 0, dunkNext = false;
 function tell(name) { const now = performance.now() / 1000; if (mode !== 'walk' || !name) return; if (POSTURES[act] && POSTURES[act].stay) { const same = act === name || name === 'jump'; stop(); if (same) return; } if (act || now - actWas < .15 || me.c.stuck > .3 && !(ACTS[name].stay)) return; act = name; dunkNext = false; actEnds = ACTS[name].stay ? Infinity : now + ACTS[name].length; }
 function stop() { if (act) actWas = performance.now() / 1000; act = ''; }
-{ const row = (k, w) => { const b = document.createElement('b'); b.textContent = k; $('keys').append(b, w); }; row('W A S D', 'walk'); row('Shift', 'trot'); row('Drag', 'look round'); row('Space', 'jump'); row('C', 'sit'); row('Z', 'lie down'); Object.values(EMOTES).forEach((e, i) => row(i + 1, e.title.toLowerCase())); row('H', 'hide this'); $('keys').hidden = store.get('slop-keys') === 'off'; }
+{ const row = (k, w) => { const b = document.createElement('b'); b.textContent = k; $('keys').append(b, w); }; row('W A S D', 'walk'); row('Shift', 'gallop'); row('Drag', 'look round'); row('Space', 'jump'); row('C', 'sit'); row('Z', 'lie down'); Object.values(EMOTES).forEach((e, i) => row(i + 1, e.title.toLowerCase())); row('H', 'hide this'); $('keys').hidden = store.get('slop-keys') === 'off'; }
 function blocked(p) {
   const r = .36; for (let n = 0; n < 2; n++) { for (const [ax, az, bx, bz] of world.walls) { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((p.x - ax) * dx + (p.z - az) * dz) / (dx * dx + dz * dz))), qx = p.x - ax - dx * t, qz = p.z - az - dz * t, d = Math.hypot(qx, qz); if (d < r && d > 1e-5) { p.x += qx / d * (r - d); p.z += qz / d * (r - d); } }
     for (const s of world.spots) { const c = Math.cos(s.turn), k = Math.sin(s.turn), X = p.x - s.x, Z = p.z - s.z; let a = X * c - Z * k, b = X * k + Z * c; const A = 1.16, F = .3, B = .56, ca = Math.max(-A, Math.min(A, a)), cb = Math.max(-B, Math.min(F, b)), d = Math.hypot(a - ca, b - cb), q = .5; if (d < q) { if (d > 1e-4) { a = ca + (a - ca) / d * q; b = cb + (b - cb) / d * q; } else b = F + q; p.x = s.x + a * c + b * k; p.z = s.z - a * k + b * c; } } }

@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { NAMES, B, skeleton, weigh } from './skin.js?v=68153c08';
-import { Legs } from './legs.js?v=68153c08';
-import { Body } from './body.js?v=68153c08';
-import { Stand } from './rest.js?v=68153c08';
-import { Dunk } from './dunk.js?v=68153c08';
-import { Posture } from './posture.js?v=68153c08';
-import { Emotes } from './emotes.js?v=68153c08';
+import { NAMES, B, skeleton, weigh } from './skin.js?v=fbba197a';
+import { Legs } from './legs.js?v=fbba197a';
+import { Body } from './body.js?v=fbba197a';
+import { Stand } from './rest.js?v=fbba197a';
+import { Dunk } from './dunk.js?v=fbba197a';
+import { Posture } from './posture.js?v=fbba197a';
+import { Emotes } from './emotes.js?v=fbba197a';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, L = (a, b, t) => a + (b - a) * t;
 export const noise = (() => { const h = (x, y, z) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); n = Math.imul(n ^ n >>> 13, 1103515245); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
   return (x, y = 0, z = 0) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = t => t * t * (3 - 2 * t), a = f(x - X), b = f(y - Y), c = f(z - Z), g = (i, j) => L(h(X, Y + i, Z + j), h(X + 1, Y + i, Z + j), a); return L(L(g(0, 0), g(1, 0), b), L(g(0, 1), g(1, 1), b), c); }; })();
@@ -38,7 +38,7 @@ function standIn() {
 let BODY = null;
 export async function loadPig() {
   try {
-    const marks = await fetch('assets/pig/marks.json?v=68153c08').then(r => { if (!r.ok) throw 0; return r.json(); }), f = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/pig/pig.glb?v=68153c08'); let m; f.scene.updateMatrixWorld(true); f.scene.traverse(o => { if (o.isMesh && !m) m = o; });
+    const marks = await fetch('assets/pig/marks.json?v=fbba197a').then(r => { if (!r.ok) throw 0; return r.json(); }), f = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/pig/pig.glb?v=fbba197a'); let m; f.scene.updateMatrixWorld(true); f.scene.traverse(o => { if (o.isMesh && !m) m = o; });
     const g = m.geometry.clone().applyMatrix4(m.matrixWorld); if (g.attributes.position.normalized || !(g.attributes.position.array instanceof Float32Array)) throw Error('the pig must have plain positions'); BODY = { g, m: m.material, marks, eyes: false };
     for (const t of [BODY.m.map, BODY.m.normalMap]) if (t) t.anisotropy = 8;
   } catch (e) { BODY = standIn(); }
@@ -52,14 +52,14 @@ export class Pig {
     const mesh = this.mesh = new THREE.SkinnedMesh(BODY.g, m); mesh.add(b[0]); mesh.bind(new THREE.Skeleton(b)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
     if (BODY.eyes) { const eye = new THREE.SphereGeometry(.0135, 16, 12), mat = new THREE.MeshPhysicalMaterial({ color: '#140c08', roughness: .08, clearcoat: 1 }); for (const s of [1, -1]) { const o = new THREE.Mesh(eye, mat); o.position.set(s * .098, .645 - M.head[0], .672 - M.head[1]); b[B.head].add(o); } }
     this.o = new THREE.Group(); this.o.add(mesh); this.size = 1 + (look * 37 % 10 - 5) * .012; this.o.scale.setScalar(this.size);
-    this.c = { M, b, B, o: this.o, size: this.size, look, dt: 0, t: Math.random() * 50, speed: 0, go: 0, turnTo: 0, turn: 0, run: 0, w: 0, phase: Math.random(), dunk: 0, shake: 0, dip: 1, ground: null, act: '', stuck: 0, hold: { FL: 0, FR: 0, BL: 0, BR: 0 } };
+    this.c = { M, b, B, o: this.o, size: this.size, look, dt: 0, t: Math.random() * 50, speed: 0, go: 0, turnTo: 0, turn: 0, run: 0, w: 0, gallop: 0, wants: 0, leap: false, phase: Math.random(), dunk: 0, shake: 0, dip: 1, ground: null, act: '', stuck: 0, hold: { FL: 0, FR: 0, BL: 0, BR: 0 } };
     this.legs = new Legs(this.c); this.acts = [new Posture(this.c), new Emotes(this.c)]; this.parts = [new Body(this.c), new Stand(this.c), new Dunk(this.c), ...this.acts]; this.rot = NAMES.map(() => [0, 0, 0]); this.pos = NAMES.map(() => [0, 0, 0]);
     this.pose = { turn: (n, x, y = 0, z = 0) => { const r = this.rot[B[n]]; r[0] += x; r[1] += y; r[2] += z; }, shift: (n, x, y = 0, z = 0) => { const r = this.pos[B[n]]; r[0] += x; r[1] += y; r[2] += z; }, size: (n, x, y, z) => b[B[n]].scale.set(x, y, z) };
     let lo = .2, hi = 1.9; const v = new THREE.Vector3(), c = this.c, was = [c.t, c.phase]; for (let i = 0; i < 14; i++) { c.dip = (lo + hi) / 2; for (let k = 0; k < 3; k++) this.move(.4, 0, 0, 1, 0); this.o.updateMatrixWorld(true); this.snout(v); if (v.y > DEEP) lo = c.dip; else hi = c.dip; } this.off = v.z; for (let k = 0; k < 6; k++) this.move(.4, 0, 0, 0, 0); [c.t, c.phase] = was;
   }
   move(dt, speed, turn, dunk = 0, shake = 0, ground = null, act = '') {
     const c = this.c, b = this.b; c.dt = dt; c.t += dt; c.speed = speed; c.turnTo = turn; c.dunk = dunk; c.shake = shake; c.ground = ground; c.act = act; c.stuck = 0; for (const k in c.hold) c.hold[k] = 0;
-    c.go = L(c.go, speed, 1 - Math.exp(-dt * 9)); c.turn = L(c.turn, turn, 1 - Math.exp(-dt * 6)); c.run = S(2.2, 4.2, Math.abs(c.go)); c.w = Math.max(Math.min(1, Math.abs(c.go) / 1.3), Math.min(.5, Math.abs(c.turn) * .25));
+    c.go = L(c.go, speed, 1 - Math.exp(-dt * 9)); c.turn = L(c.turn, turn, 1 - Math.exp(-dt * 6)); c.run = S(2.2, 4.2, Math.abs(c.go)); c.wants = c.go > (c.wants ? 2.7 : 3.2) ? 1 : 0; c.gallop = Math.min(1, Math.max(0, c.gallop + (c.wants ? dt : -dt) / .45)); c.w = Math.max(Math.min(1, Math.abs(c.go) / 1.3), Math.min(.5, Math.abs(c.turn) * .25));
     for (const r of this.rot) r[0] = r[1] = r[2] = 0; for (const r of this.pos) r[0] = r[1] = r[2] = 0;
     this.legs.clock(c); for (const p of this.parts) p.pose(c, this.pose);
     for (let i = 0; i < b.length; i++) { const r = this.rot[i], q = this.pos[i], h = b[i].home; b[i].rotation.set(r[0], r[1], r[2]); b[i].position.set(h.x + q[0], h.y + q[1], h.z + q[2]); }

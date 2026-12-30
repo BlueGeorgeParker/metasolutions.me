@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { noise } from './pig.js?v=68153c08';
+import { noise } from './pig.js?v=fbba197a';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, L = (a, b, t) => a + (b - a) * t;
 let seed = 7; const R = (a = 1, b) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; const r = seed / 4294967296; return b === undefined ? r * a : a + r * (b - a); };
 export const STY = { w: 11, back: -30, gate: 2.6, water: -.085 };

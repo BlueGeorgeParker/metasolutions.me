@@ -125,7 +125,7 @@ export class Posture {
     for (let pass = 0; pass < 3; pass++) {
       A.copy(top.home).applyMatrix4(P); A.y += up + this.raise[i]; D.subVectors(C, A); let d = D.length(); const soft = d > full - EASE ? full - EASE * Math.exp((full - EASE - d) / EASE) : d; if (d > soft) { A.addScaledVector(D, SLIDE * Math.tanh((d - soft) / SLIDE) / d); D.subVectors(C, A); d = Math.min(soft, D.length()); } D.normalize(); d = Math.max(d, Math.abs(l1 - l2) + .012);
     n.addScaledVector(D, -n.dot(D)).normalize(); if (swing) n.applyAxisAngle(D, swing); K.crossVectors(n, D); const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), e = Math.sqrt(Math.max(0, l1 * l1 - a * a)) * (front ? -1 : 1);
-    K.multiplyScalar(e).addScaledVector(D, a); along(K, q1).multiply(this.straight[i * 2]); D.multiplyScalar(d).sub(K); along(D, q2).multiply(this.straight[i * 2 + 1]); q3.copy(q2).multiply(qx.setFromAxisAngle(X, toe)); if (flat > .001) { k1.set(n.x, 0, n.z).normalize(); k3.crossVectors(k1, UP); q.setFromRotationMatrix(m.makeBasis(k1, UP, k3)); q3.slerp(q, flat); } if (this.jump >= 0 && this.jump < .1) q3.multiply(qx.setFromAxisAngle(X, this.tip0[i] * (1 - S(0, .1, this.jump))));
+    K.multiplyScalar(e).addScaledVector(D, a); along(K, q1).multiply(this.straight[i * 2]); D.multiplyScalar(d).sub(K); along(D, q2).multiply(this.straight[i * 2 + 1]); q3.copy(q2).multiply(qx.setFromAxisAngle(X, toe)); if (flat > .001) { k1.set(n.x, 0, n.z).normalize(); k3.crossVectors(k1, UP); q.setFromRotationMatrix(m.makeBasis(k1, UP, k3)); q3.slerp(q, flat); } if (this.jump >= 0 && this.jump < .15) q3.multiply(qx.setFromAxisAngle(X, this.tip0[i] * (1 - S(0, .15, this.jump))));
       const deep = -.002 - C.y - under(this.touch.hoof[i], q3); if (deep < 5e-4 || C.y > .3) break; n.copy(k0); C.y += deep; }
     const shinLow = A.y + K.y + under(this.touch.shin[i], q2), f = c.dt * 60; this.raise[i] = L(this.raise[i], clamp(this.raise[i] - shinLow - .008, 0, .1), 1 - .65 ** f);
     q3.premultiply(q.copy(q2).conjugate()); q2.premultiply(q.copy(q1).conjugate()); q1.premultiply(qp.conjugate()); A.applyMatrix4(inv.copy(P).invert());
@@ -134,14 +134,15 @@ export class Posture {
   }
   takeOff(c) {
     this.jump = 0; this.hooves(c); const v = this.speed = c.go, fast = S(.3, 1.6, Math.abs(v)), J = JUMP; this.fast = fast; c.o.updateMatrixWorld(true);
-    for (let i = 0; i < 4; i++) { const front = i < 2, r = this.rest[i], off = front ? J.frontOff : J.off, down = this.down; down[i] = off - L(off, front ? .11 : .12, fast); const h = this.hoof[i]; this.planted[i] = c.feet[i].up ? 0 : 1; this.tip0[i] = c.feet[i].tip; this.start[i].copy(h); if (this.planted[i]) this.start[i].applyMatrix4(c.o.matrixWorld); this.lock[i].set(L(h.x, r[0], fast), L(h.y, r[1], S(0, .2, fast)), L(h.z, r[2] + v * (off + down[i]) / 2, fast)).applyMatrix4(c.o.matrixWorld); this.locked[i] = 0; }
+    for (let i = 0; i < 4; i++) { const front = i < 2, r = this.rest[i], off = front ? J.frontOff : J.off, down = this.down; down[i] = off - L(off, front ? L(.11, .15, c.gallop) : L(.12, .16, c.gallop), fast); const h = this.hoof[i]; this.planted[i] = c.feet[i].up ? 0 : 1; this.tip0[i] = c.feet[i].tip; this.start[i].copy(h); if (this.planted[i]) this.start[i].applyMatrix4(c.o.matrixWorld); this.lock[i].set(L(h.x, r[0], fast), L(h.y, r[1], S(0, .2, fast)), L(h.z, r[2] + v * (off + down[i]) / 2, fast)).applyMatrix4(c.o.matrixWorld); this.locked[i] = 0; }
   }
   leap(c, p, dt) {
     const J = JUMP, was = this.jump, t = this.jump += dt; if (c.act !== 'jump' && was < J.crouch * .6 && c.act) { this.jump = Math.min(t, J.crouch * .6); }
     if (t > J.off && t < J.land - .1) { this.speed = c.go; this.fast = S(.3, 1.6, Math.abs(c.go)); }
+    if (c.leap && t >= J.hindLand && c.gallop > .5) c.phase = .03; c.leap = t < J.hindLand;
     if (t >= J.end) { this.jump = -1; this.x.set(this.shapes.stand); return; }
     const pitch = curve(TILT, t), y = J.mid[0], z = J.mid[1], cs = Math.cos(pitch), sn = Math.sin(pitch), h0 = curve(RISE, t), h = h0 * (1 - .45 * this.fast * S(0, -.09, h0)); p.shift('root', 0, h); p.shift('hip', 0, y - (y * cs - z * sn), z - (y * sn + z * cs)); p.turn('hip', pitch); p.turn('chest', curve(BACK, t)); const nod = curve(NOD, t); p.turn('neck', nod * .6 - pitch * .35); p.turn('head', nod * .4 - pitch * .25); p.turn('tail', -curve(NOD, t - .08) * .7 - S(.25, .5, t) * (1 - S(.8, 1.0, t)) * .2);
-    const f = this.fast; for (let i = 0; i < 4; i++) { const front = i < 2, land = front ? J.land : J.hindLand, stay = L(J.end - .14 - land, front ? .1 : .12, f); c.hold[LEGS[i]] = S(0, L(.09, .065, f), t) * (1 - S(land + stay, land + stay + L(.12, .08, f), t)); }
+    const f = this.fast; for (let i = 0; i < 4; i++) { const front = i < 2, land = front ? J.land : J.hindLand, stay = L(J.end - .14 - land, front ? .1 : .12, f); c.hold[LEGS[i]] = S(0, L(.09, front ? L(.065, .1, c.gallop) : .065, f), t) * (1 - S(land + stay, land + stay + L(.12, .08, f), t)); }
   }
   steps(c) {
     const J = JUMP, t = this.jump, v = this.speed, f = this.fast; inv.copy(c.o.matrixWorld).invert();
