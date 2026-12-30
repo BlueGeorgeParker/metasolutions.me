@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Rocket Trucks</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#120d22;color:#f4ecff;font:15px/1.4 "Segoe UI",system-ui,sans-serif;user-select:none}
+canvas{display:block;width:100vw;height:100vh}
+#fuel{position:fixed;left:50%;bottom:22px;width:min(400px,60vw);background:#0d0820c4;border-radius:10px;padding:8px 16px 12px;transform:translateX(-50%);text-align:center;text-shadow:0 1px 4px #000a}
+#fuel .bar{height:12px;margin-top:5px;border-radius:7px;background:#0b0717b0;box-shadow:0 0 0 1px #ffffff40;overflow:hidden}
+#fuel i{display:block;height:100%;width:100%;background:#ffb45c;border-radius:7px}
+#fuel.near i{background:#62f0d8;box-shadow:0 0 14px #62f0d8}#fuel.dry i{background:#ff5470}
+#keys{position:fixed;left:22px;top:22px;background:#0d0820c4;border-radius:10px;padding:12px 16px;border-spacing:0}
+#keys[hidden]{display:none}#keys td{padding:3px 0;vertical-align:top}#keys td:first-child{padding-right:16px;color:#ffc98a;white-space:nowrap}
+#pad{display:grid;grid-template-columns:repeat(3,104px);gap:5px;margin:5px 0 4px}#pad div{background:#ffffff14;border-radius:6px;padding:3px 8px 5px;line-height:1.2}#pad b{display:block}#pad span{color:#fff;font-size:14px}
+#levels{position:fixed;left:22px;bottom:22px;width:340px;background:#0d0820c4;border-radius:10px;padding:12px 10px 10px;box-sizing:border-box}#levels[hidden]{display:none}#levels:not([hidden]){display:grid;grid-template-columns:1fr 1fr}#levels b{display:block;padding:0 6px 6px}#levels a{display:flex;gap:10px;padding:5px 6px;border-radius:7px;color:inherit;text-decoration:none}#levels a:hover{background:#ffffff24}#levels a.on{background:#ffb45c3c}
+#levels i{font-style:normal;color:#ffc98a;width:12px}#levelbtn{position:fixed;left:22px;bottom:22px;font:inherit;color:inherit;background:#0d0820c4;border:0;border-radius:10px;padding:10px 14px;cursor:pointer}#levelbtn:hover{background:#2a2046e6}#levelbtn[hidden]{display:none}#levelbtn i{font-style:normal;color:#ffc98a;margin-left:12px}
+#keys button{font:inherit;color:inherit;background:#ffffff1c;border:0;border-radius:6px;padding:2px 9px;cursor:pointer}#keys button:hover{background:#ffffff36}
+#race{position:fixed;right:22px;top:22px;width:300px;background:#0d0820c4;border-radius:10px;padding:12px 16px;box-sizing:border-box}#race[hidden],#join[hidden],#big[hidden],#note[hidden],#host[hidden],#linkrow[hidden],#linkword[hidden]{display:none}
+#lap{font-weight:600}#places{width:100%;border-spacing:0;margin-top:4px}#places td{padding:2px 0}#places td:first-child{width:24px}#places i{display:inline-block;width:12px;height:12px;border-radius:3px}#firms{display:flex;justify-content:space-between;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid #ffffff2c;font-weight:600;font-size:14px}#firms[hidden],#sat[hidden]{display:none}#places td:last-child{text-align:right;font-variant-numeric:tabular-nums}#places .me{font-weight:700;color:#ffc98a}
+#host{margin-top:10px}#host button,#join button{font:600 15px "Segoe UI",system-ui,sans-serif;color:#1a0f30;background:#ffb45c;border:0;border-radius:7px;padding:7px 14px;cursor:pointer}#host button:hover,#join button:hover{background:#ffc98a}#linkword{margin-top:10px}#linkrow{display:flex;gap:8px;align-items:center;margin-top:4px}#link{flex:1;user-select:text;word-break:break-all;font-size:13px}
+#big{position:fixed;left:0;right:0;top:21%;text-align:center;font-size:min(90px,5.2vw);font-weight:800;line-height:1.1;text-shadow:0 4px 30px #000a;pointer-events:none}
+#sat{position:fixed;left:50%;top:22px;transform:translateX(-50%);background:#0b2438e0;border-radius:10px;padding:10px 20px;text-align:center;min-width:260px}#satline{font-size:19px;font-weight:600;color:#bfe6ff}#sattime{font-size:15px;color:#ffffffc8;font-variant-numeric:tabular-nums}#sat.late #sattime{color:#ff8a94;font-weight:600}
+#pops{position:fixed;left:50%;bottom:112px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}#pops div{background:#0d0820d0;border-radius:9px;padding:5px 14px;font-size:17px;white-space:nowrap}#pops b{margin-right:9px;font-size:20px}#pops .good b{color:#7dffb0}#pops .bad b{color:#ff8a94}
+#note{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:#a2203c;border-radius:10px;padding:8px 16px}
+#join{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#0d0820ee;border-radius:14px;padding:24px 28px;display:flex;flex-direction:column;gap:12px;width:280px}#join h1{margin:0;font-size:28px}#join input{font:inherit;font-size:17px;padding:8px 10px;border-radius:7px;border:1px solid #ffffff50;background:#ffffff14;color:inherit}
+#err{position:fixed;inset:0 0 auto;background:#a2203c;padding:8px 14px;display:none;white-space:pre-wrap}
+#wait{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;background:#150c28;font-size:22px;font-variant-numeric:tabular-nums}
+#wait .bar{width:min(460px,70vw);height:14px;border-radius:8px;background:#0b0717;box-shadow:0 0 0 1px #ffffff40;overflow:hidden}#waitbar{display:block;height:100%;width:0;background:#ffb45c}
+</style></head><body>
+<div id="wait"><div id="waitword">Loading the game</div><div class="bar"><i id="waitbar"></i></div></div>
+<div id="fuel"><span id="fuelword">Jet fuel</span><div class="bar"><i></i></div></div>
+<table id="keys">
+<tr><td>W A S D</td><td>drive</td></tr>
+<tr><td colspan="2">Number pad<div id="pad"><div><b>7</b><span id="pad7"></span></div><div><b>8</b><span id="pad8">nose down</span></div><div><b>9</b><span id="pad9"></span></div><div><b>4</b><span id="pad4"></span></div><div><b>5</b><span id="pad5">nose up</span></div><div><b>6</b><span id="pad6"></span></div><div><b>1</b><span id="pad1">tilt right</span></div><div><b>2</b><span id="pad2">reverse boost</span></div><div><b>3</b><span id="pad3">tilt left</span></div></div></td></tr>
+<tr><td>4 + 9, 6 + 7</td><td id="spin"></td></tr>
+<tr><td>Side jets</td><td><button id="flip"></button></td></tr>
+<tr><td>Space</td><td>jump</td></tr>
+<tr><td>Left Shift</td><td>rocket boost</td></tr>
+<tr><td>R</td><td>put me back on the road</td></tr>
+<tr><td>M</td><td>sound on or off</td></tr>
+<tr><td>N</td><td>music on or off</td></tr>
+<tr><td>Esc</td><td>menu</td></tr>
+<tr><td>H</td><td>hide or show this list</td></tr>
+</table>
+<div id="levels" hidden></div>
+<button id="levelbtn" hidden>Menu<i>Esc</i></button>
+<div id="sat" hidden><div id="satline"></div><div id="sattime"></div></div><div id="pops"></div>
+<div id="race" hidden><div id="lap"></div><table id="places"></table><div id="firms" hidden></div><div id="host" hidden><button id="go">Start shift</button><div id="linkword"></div><div id="linkrow"><span id="link"></span><button id="copy">Copy</button></div></div></div>
+<div id="big" hidden></div><div id="note" hidden></div>
+<form id="join" hidden><h1>Rocket Trucks</h1><label for="name">Your name</label><input id="name" maxlength="16" autocomplete="off"><button>Join</button></form><div id="err"></div>
+<script>globalThis.SITE = /(^|\.)(rogueacademia\.net|metasolutions\.me|slop\.localhost)$/.test(location.hostname); globalThis.ALONE = SITE || location.protocol === 'file:';</script>
+<script>if(!/style=/.test(location.search))history.replaceState(0,"","?style=concrete")</script>
+<script>{const show=t=>{const b=document.getElementById('err');b.style.display='block';b.textContent=t};addEventListener('error',e=>show((e.message||'Something failed to load')+' '+(e.filename||'')+':'+(e.lineno||'')));addEventListener('unhandledrejection',e=>show(String(e.reason&&e.reason.stack||e.reason)))}</script>
+<script>const LOAD = (() => {
+  const share = location.protocol === 'https:' ? { files: 58, build: 21, programs: 14, draw: 7 } : { files: 10, build: 45, programs: 30, draw: 15 }, order = Object.keys(share), $ = id => document.getElementById(id);
+  return {
+    at(part, done, of, words) { let w = 0; for (const p of order) { if (p === part) break; w += share[p]; } $('waitbar').style.width = w + share[part] * done / of + '%'; $('waitword').textContent = words; },
+    skip(part) { share[order[order.indexOf(part) + 1]] += share[part]; share[part] = 0; },
+    shown: () => new Promise(r => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 80); }),
+    stop(words) { $('waitword').textContent = words; }
+  };
+})();
+(async () => {
+  const SIZES = {"city.js":7786,"draw.js":21950,"effects.js":34330,"game.js":6993,"hud.js":4872,"job.js":4716,"level_list.js":2786,"map.js":2829,"menu.js":10016,"net.js":6866,"numbers.js":1211,"physics.js":16404,"places.js":9113,"remote.js":3801,"rival.js":8970,"sound.js":29789,"style.js":39522,"track.js":11172,"traffic.js":8885,"trucks.js":77678,"version.js":71,"world.js":14636,"worlds/colossus.js":5806,"worlds/concrete.js":44642,"worlds/deep.js":687,"worlds/deep_list.js":28736,"worlds/extras.js":53248,"worlds/fall.js":50963,"worlds/giants.js":6877,"worlds/high.js":61615,"worlds/low.js":74074,"worlds/roadside.js":25172,"worlds/steel.js":49713,"worlds/sunset.js":92277,"worlds/wires.js":76212,"../vendor/three.min.js":603445} , names = "version ../vendor/three.min numbers style map track physics traffic job rival remote city places world worlds/sunset worlds/giants worlds/extras worlds/concrete worlds/roadside worlds/colossus worlds/deep_list worlds/deep effects trucks draw sound hud net game level_list menu".split(" ").map(n => n + '.js'), MB = n => (n / 1e6).toFixed(1);
+  await LOAD.shown(); let files = 0, got = 0; const total = names.reduce((a, n) => a + SIZES[n], 0);
+  const say = () => total ? LOAD.at('files', got, total, `Downloading the game: ${MB(got)} of ${MB(total)} MB`) : LOAD.at('files', files, names.length, `Loading the game: ${files} of ${names.length} files`); say();
+  if (!total) { for (const n of names) { const s = document.createElement('script'); s.src = n; s.async = false; s.onload = () => { files++; if (n !== 'game.js') say(); }; document.body.append(s); } return; }
+  try {
+    const texts = await Promise.all(names.map(async n => { const r = await fetch(n + '?v=36d3f650'); if (!r.ok) throw 0; const read = r.body.getReader(), words = new TextDecoder(); let text = ''; for (;;) { const { done, value } = await read.read(); if (done) return text + words.decode(); got += value.length; text += words.decode(value, { stream: true }); say(); } }));
+    names.forEach((n, i) => { const s = document.createElement('script'); s.textContent = texts[i] + '\n//# sourceURL=' + location.origin + '/' + n; document.body.append(s); });
+  } catch (e) { LOAD.stop('The download stopped. Reload the page to try again.'); }
+})();
+</script>
+</body></html>

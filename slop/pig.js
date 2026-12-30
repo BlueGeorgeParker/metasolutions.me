@@ -1,18 +1,17 @@
-/* The pig: its body, the bones put into it, and how it moves.
-   The body is assets/pig/pig.glb when that file is there (made by tools/prepare_pig.mjs); until then a stand-in shaped here.
-   Either way it faces +z, stands on y = 0 and is about 1.5 m long, and the same bones go in. */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-
+import { NAMES, B, skeleton, weigh } from './skin.js?v=f125cccf';
+import { Legs } from './legs.js?v=f125cccf';
+import { Body } from './body.js?v=f125cccf';
+import { Stand } from './rest.js?v=f125cccf';
+import { Dunk } from './dunk.js?v=f125cccf';
+import { Posture } from './posture.js?v=f125cccf';
+import { Emotes } from './emotes.js?v=f125cccf';
 const S = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, L = (a, b, t) => a + (b - a) * t;
 export const noise = (() => { const h = (x, y, z) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); n = Math.imul(n ^ n >>> 13, 1103515245); return ((n ^ n >>> 16) >>> 0) / 4294967296; };
   return (x, y = 0, z = 0) => { const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = t => t * t * (3 - 2 * t), a = f(x - X), b = f(y - Y), c = f(z - Z), g = (i, j) => L(h(X, Y + i, Z + j), h(X + 1, Y + i, Z + j), a); return L(L(g(0, 0), g(1, 0), b), L(g(0, 1), g(1, 1), b), c); }; })();
-
-/* where the joints are, in metres. MARKS fits the stand-in; the prepared pig brings its own in assets/pig/marks.json */
 export const MARKS = { hip: [.50, -.42], chest: [.50, .16], neck: [.54, .38], head: [.60, .54], snout: [.50, .86], ear: [.10, .74, .56], legTop: .36, knee: .2, front: [.14, .2], back: [.14, -.48], reach: .15, tail: [.58, -.68], share: .22, lean: .05 };
-
-/* ---------- the stand-in body: one smooth skin round a set of rounded shapes ---------- */
 function standIn() {
   const ell = (x, y, z, c, r) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2], k = Math.hypot(a, b, d); return (k - 1) * Math.min(...r); };
   const cap = (x, y, z, a, b, r, s) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], t = Math.min(1, Math.max(0, ((x - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / (d[0] ** 2 + d[1] ** 2 + d[2] ** 2))); return Math.hypot(x - a[0] - d[0] * t, y - a[1] - d[1] * t, z - a[2] - d[2] * t) - L(r, s, t); };
@@ -36,62 +35,35 @@ function standIn() {
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   return { g, m: new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .62, sheen: .5, sheenRoughness: .5, sheenColor: new THREE.Color('#ffd9c4') }), marks: MARKS, eyes: true };
 }
-
-/* ---------- bones ---------- */
-const NAMES = ['root', 'hip', 'chest', 'neck', 'head', 'earL', 'earR', 'tail', 'FL', 'FL2', 'FR', 'FR2', 'BL', 'BL2', 'BR', 'BR2'], B = Object.fromEntries(NAMES.map((n, i) => [n, i]));
-function skeleton(M) {
-  const at = { root: [0, 0, 0], hip: [0, ...M.hip], chest: [0, ...M.chest], neck: [0, ...M.neck], head: [0, ...M.head], earL: M.ear, earR: [-M.ear[0], M.ear[1], M.ear[2]], tail: [0, ...M.tail], ...Object.fromEntries([['FL', 1, M.front], ['FR', -1, M.front], ['BL', 1, M.back], ['BR', -1, M.back]].flatMap(([n, s, p]) => [[n, [s * p[0], M.legTop, p[1]]], [n + '2', [s * p[0], n[0] === 'B' && M.hock || M.knee, p[1]]]])) };
-  const up = { hip: 'root', chest: 'hip', neck: 'chest', head: 'neck', earL: 'head', earR: 'head', tail: 'hip', FL: 'chest', FR: 'chest', BL: 'hip', BR: 'hip', FL2: 'FL', FR2: 'FR', BL2: 'BL', BR2: 'BR' };
-  const b = NAMES.map(n => { const o = new THREE.Bone(); o.name = n; return o; }); NAMES.forEach((n, i) => { const p = up[n], a = at[n], q = p ? at[p] : [0, 0, 0]; b[i].position.set(a[0] - q[0], a[1] - q[1], a[2] - q[2]); b[i].home = b[i].position.clone(); if (p) b[B[p]].add(b[i]); }); return b;
-}
-function weigh(g, M) {                                     // how much of each bone every bit of skin follows: soft bands along the body, soft columns down the legs
-  const P = g.attributes.position, I = new Uint16Array(P.count * 4), W = new Float32Array(P.count * 4), mid = (M.hip[1] + M.chest[1]) / 2, r = M.reach;
-  for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), y = P.getY(i), z = P.getZ(i), w = new Map(), add = (n, v) => v > .001 && w.set(n, (w.get(n) || 0) + v);
-    const c = S(mid - .22, mid + .22, z), n = S(M.neck[1] - .13, M.neck[1] + .09, z), h = S(M.head[1] - .12, M.head[1] + .06, z);
-    let leg = 0; if (z < M.neck[1] + .12) { const f = z > (M.front[1] + M.back[1]) / 2, p = f ? M.front : M.back, side = x > 0, d = Math.hypot(Math.abs(x) - p[0], (z - p[1]) * .8), name = (f ? 'F' : 'B') + (side ? 'L' : 'R'), bend = !f && M.hock || M.knee; leg = S(M.legTop + .1, M.legTop - .06, y) * Math.max(S(r * 1.35, r * .7, d), S(bend + .06, bend, y)) * S(p[0] * .4, p[0] * .68, Math.abs(x)); const k = S(bend + .05, bend - .05, y); add(B[name], leg * (1 - k)); add(B[name + '2'], leg * k); }
-    const e = M.earOut ? S(...M.earOut, Math.abs(x)) * S(...M.earLow, y) * S(M.earBack, M.earBack + .05, z) : z > M.neck[1] ? S(.55, 1, (Math.abs(x) / M.ear[0])) * S(M.ear[1] - .035, M.ear[1] + .05, y) : 0, t = S(M.tail[1] + .03, M.tail[1] - .02, z) * S(M.tail[0] - .14, M.tail[0] - .06, y), k = 1 - leg;
-    add(B.hip, k * (1 - c) * (1 - t)); add(B.tail, k * (1 - c) * t); add(B.chest, k * c * (1 - n)); add(B.neck, k * c * n * (1 - h)); add(B.head, k * c * n * h * (1 - e)); add(x > 0 ? B.earL : B.earR, k * c * n * h * e);
-    const top = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((a, q) => a + q[1], 0) || 1; top.forEach(([b, v], j) => { I[i * 4 + j] = b; W[i * 4 + j] = v / sum; });
-  }
-  g.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4));
-}
-
 let BODY = null;
 export async function loadPig() {
   try {
-    const marks = await fetch('assets/pig/marks.json').then(r => { if (!r.ok) throw 0; return r.json(); }), f = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/pig/pig.glb'); let m; f.scene.updateMatrixWorld(true); f.scene.traverse(o => { if (o.isMesh && !m) m = o; });
+    const marks = await fetch('assets/pig/marks.json?v=f125cccf').then(r => { if (!r.ok) throw 0; return r.json(); }), f = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('assets/pig/pig.glb?v=f125cccf'); let m; f.scene.updateMatrixWorld(true); f.scene.traverse(o => { if (o.isMesh && !m) m = o; });
     const g = m.geometry.clone().applyMatrix4(m.matrixWorld); if (g.attributes.position.normalized || !(g.attributes.position.array instanceof Float32Array)) throw Error('the pig must have plain positions'); BODY = { g, m: m.material, marks, eyes: false };
     for (const t of [BODY.m.map, BODY.m.normalMap]) if (t) t.anisotropy = 8;
   } catch (e) { BODY = standIn(); }
   weigh(BODY.g, BODY.marks); return BODY;
 }
-
-/* ---------- one pig ---------- */
 const TINT = ['#ffffff', '#f3d9c9', '#e2d3c8', '#ffe9df', '#d8c3b4', '#ffdccf', '#efe6dc', '#dcc9bf'];
-const SLOP = .22;                                           // the height of the slop above the ground
+const SLOP = .22;
 export class Pig {
   constructor(look = 0) {
     const M = this.M = BODY.marks, b = this.b = skeleton(M), m = BODY.m.clone(); m.color.multiply(new THREE.Color(TINT[look % TINT.length]));
     const mesh = this.mesh = new THREE.SkinnedMesh(BODY.g, m); mesh.add(b[0]); mesh.bind(new THREE.Skeleton(b)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
     if (BODY.eyes) { const eye = new THREE.SphereGeometry(.0135, 16, 12), mat = new THREE.MeshPhysicalMaterial({ color: '#140c08', roughness: .08, clearcoat: 1 }); for (const s of [1, -1]) { const o = new THREE.Mesh(eye, mat); o.position.set(s * .098, .645 - M.head[0], .672 - M.head[1]); b[B.head].add(o); } }
     this.o = new THREE.Group(); this.o.add(mesh); this.size = 1 + (look * 37 % 10 - 5) * .012; this.o.scale.setScalar(this.size);
-    this.step = Math.random() * 6; this.go = 0; this.t = Math.random() * 50; this.turn = 0; this.yaw = 0; this.flap = [0, 0]; this.dunk = 0; this.lastBob = 0; this.dip = 1;
-    /* how far to bend so the snout ends in the slop, and how far off the trough to stand for it */
-    let lo = .2, hi = 1.9; const v = new THREE.Vector3(); for (let i = 0; i < 14; i++) { this.dip = (lo + hi) / 2; this.go = 0; this.move(0, 0, 0, 1, 0); this.o.updateMatrixWorld(true); this.snout(v); if (v.y > SLOP) lo = this.dip; else hi = this.dip; } this.off = v.z;
+    this.c = { M, b, B, o: this.o, size: this.size, look, dt: 0, t: Math.random() * 50, speed: 0, go: 0, turnTo: 0, turn: 0, run: 0, w: 0, phase: Math.random(), dunk: 0, shake: 0, dip: 1, ground: null, act: '', stuck: 0, hold: { FL: 0, FR: 0, BL: 0, BR: 0 } };
+    this.legs = new Legs(this.c); this.acts = [new Posture(this.c), new Emotes(this.c)]; this.parts = [new Body(this.c), new Stand(this.c), new Dunk(this.c), ...this.acts]; this.rot = NAMES.map(() => [0, 0, 0]); this.pos = NAMES.map(() => [0, 0, 0]);
+    this.pose = { turn: (n, x, y = 0, z = 0) => { const r = this.rot[B[n]]; r[0] += x; r[1] += y; r[2] += z; }, shift: (n, x, y = 0, z = 0) => { const r = this.pos[B[n]]; r[0] += x; r[1] += y; r[2] += z; }, size: (n, x, y, z) => b[B[n]].scale.set(x, y, z) };
+    let lo = .2, hi = 1.9; const v = new THREE.Vector3(), c = this.c, was = [c.t, c.phase]; for (let i = 0; i < 14; i++) { c.dip = (lo + hi) / 2; for (let k = 0; k < 3; k++) this.move(.4, 0, 0, 1, 0); this.o.updateMatrixWorld(true); this.snout(v); if (v.y > SLOP) lo = c.dip; else hi = c.dip; } this.off = v.z; for (let k = 0; k < 6; k++) this.move(.4, 0, 0, 0, 0); [c.t, c.phase] = was;
   }
-  /* speed in m/s, turn in radians a second, dunk 0 to 1 how far the head is down, shake how wildly it roots about, lift how high the trough is under the head */
-  move(dt, speed, turn, dunk = 0, shake = 0) {
-    const b = this.b, t = this.t += dt, k = 1 - Math.exp(-dt * 9), go = this.go = L(this.go, speed, k), n = Math.min(1, Math.abs(go) / 1.3), run = S(2.2, 4.2, Math.abs(go)); this.turn = L(this.turn, turn, 1 - Math.exp(-dt * 6)); const w = Math.max(n, Math.min(.5, Math.abs(this.turn) * .25));
-    this.step += dt * (go >= 0 ? 1 : -1) * L(5.2, 10.5, S(.4, 4.2, Math.abs(go))) * Math.max(w, Math.abs(go) > .05 ? .5 : 0) / Math.max(.5, .8); const p = this.step, r = (i, x, y = 0, z = 0) => b[B[i]].rotation.set(x, y, z), d = S(0, 1, dunk), slow = 1 - d;
-    const breath = Math.sin(t * 1.9) * .5 + .5, sniff = Math.max(0, Math.sin(t * .37 + 1)) ** 6, amp = L(.36, .62, run) * w;
-    /* walking puts the feet down one after another; trotting pairs them across the body */
-    for (const [leg, walk, trot] of [['BL', 0, 0], ['FL', 1.57, 3.14], ['BR', 3.14, 3.14], ['FR', 4.71, 0]]) { const a = p + L(walk, trot, run), front = leg[0] === 'F', swing = Math.sin(a), lift = Math.max(0, Math.cos(a)); r(leg, -swing * amp + (front ? d * .42 : d * -.06), 0, 0); r(leg + '2', (front ? 1 : 1) * lift * amp * 1.5 + (front ? -d * .2 : 0) + (front ? 0 : .02)); }
-    const bob = Math.abs(Math.sin(p)) * .012 * w * (1 + run * 1.6), roll = Math.sin(p) * .03 * w; b[B.root].position.y = 0; b[B.hip].position.y = b[B.hip].home.y + bob;
-    r('hip', d * this.M.lean + Math.sin(p * 2) * .012 * w, -this.turn * .05 + Math.sin(p) * .03 * w, roll); r('chest', Math.sin(p * 2 + 1) * .014 * w, this.turn * .08 - Math.sin(p) * .035 * w, -roll * 1.3); const fat = 1 + breath * .012; b[B.chest].scale.set(fat, fat, 1); b[B.neck].scale.set(1 / fat, 1 / fat, 1);
-    const root = shake * d, nod = Math.sin(p * 2 + .6) * .045 * w; r('neck', nod + d * this.dip * this.M.share + slow * (sniff * .25 + Math.sin(t * .8) * .02), this.turn * .12 + Math.sin(t * .53) * .08 * (1 - w) * slow + root * Math.sin(t * 13) * .12, 0); r('head', nod * .6 + d * this.dip * (1 - this.M.share) + slow * (sniff * .25 + sniff * Math.sin(t * 17) * .025) + root * Math.sin(t * 19) * .1, this.turn * .1 + Math.sin(t * .53 - .5) * .1 * (1 - w) * slow + root * Math.sin(t * 15 + 1) * .2, Math.sin(t * .31) * .04 * slow + root * Math.sin(t * 11) * .16);
-    const v = (bob - this.lastBob) / Math.max(dt, .004); this.lastBob = bob; for (let i = 0; i < 2; i++) { const want = v * .9 + Math.max(0, Math.sin(t * (.9 + i * .23) + i * 2) - .985) * 30 + root * Math.sin(t * 21 + i * 2) * .5; this.flap[i] = L(this.flap[i], want, 1 - Math.exp(-dt * 14)); } r('earL', this.flap[0] * .5, 0, -this.flap[0]); r('earR', this.flap[1] * .5, 0, this.flap[1]);
-    r('tail', .1 * Math.sin(t * 3), Math.sin(t * (4 + 7 * d + 4 * w)) * (.25 + .3 * w + .5 * d), 0);
+  move(dt, speed, turn, dunk = 0, shake = 0, ground = null, act = '') {
+    const c = this.c, b = this.b; c.dt = dt; c.t += dt; c.speed = speed; c.turnTo = turn; c.dunk = dunk; c.shake = shake; c.ground = ground; c.act = act; c.stuck = 0; for (const k in c.hold) c.hold[k] = 0;
+    c.go = L(c.go, speed, 1 - Math.exp(-dt * 9)); c.turn = L(c.turn, turn, 1 - Math.exp(-dt * 6)); c.run = S(2.2, 4.2, Math.abs(c.go)); c.w = Math.max(Math.min(1, Math.abs(c.go) / 1.3), Math.min(.5, Math.abs(c.turn) * .25));
+    for (const r of this.rot) r[0] = r[1] = r[2] = 0; for (const r of this.pos) r[0] = r[1] = r[2] = 0;
+    this.legs.clock(c); for (const p of this.parts) p.pose(c, this.pose);
+    for (let i = 0; i < b.length; i++) { const r = this.rot[i], q = this.pos[i], h = b[i].home; b[i].rotation.set(r[0], r[1], r[2]); b[i].position.set(h.x + q[0], h.y + q[1], h.z + q[2]); }
+    this.o.updateMatrixWorld(true); this.legs.place(c); for (const a of this.acts) a.place(c);
   }
   snout(v) { return this.b[B.head].localToWorld(v.set(0, this.M.snout[0] - this.M.head[0], this.M.snout[1] - this.M.head[1])); }
 }

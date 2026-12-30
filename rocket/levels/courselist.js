@@ -1,0 +1,2 @@
+globalThis.COURSES = [['runfirst', 'Everything'], ['runice', 'Ice'], ['runlean', 'Leaning'], ['runair', 'Air'], ['runworks', 'Machines'], ['runcity', 'Tight corners'], ['rundown', 'Downhill'], ['runclimb', 'Climb'], ['runwind', 'Wind and water'], ['runride', 'Moving ground'], ['runglide', 'Ice, harder'], ['runcut', 'Buttons cut out'], ['runlong', 'The long one']];
+if (typeof module !== 'undefined') module.exports = globalThis.COURSES;

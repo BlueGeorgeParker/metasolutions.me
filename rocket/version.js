@@ -1,0 +1,1 @@
+VERSION = '2026-12-30 runs on the website, thirteen obstacle courses, small warning strip at the top edge, start menu opens the garage, join friends, Vegas sign, pit stops, Dino, the boss and the machine talk, a friendlier machine, pay slip at the end of a level, painted arrows on the courses';

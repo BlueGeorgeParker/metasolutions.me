@@ -1,0 +1,1 @@
+LEVEL.big = { fog: [], list: [] };

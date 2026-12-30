@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pillow Fortress</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1814; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; color: #fff; }
+  canvas { display: block; }
+  .t { position: fixed; pointer-events: none; } .t:empty { display: none; }
+  #say, #keys, #goal, #prompt, #count { background: #1b1814cc; border-radius: 6px; padding: 5px 11px; }
+  #say { left: 50%; top: 16%; transform: translateX(-50%); max-width: 640px; text-align: center; font-size: 18px; }
+  #prompt { left: 50%; top: 57%; transform: translateX(-50%); white-space: pre; font-size: 15px; }
+  #goal { left: 50%; top: 14px; transform: translateX(-50%); white-space: pre; font-size: 17px; }
+  #dot { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 2px #000; } #dot:empty { display: block; }
+  #keys { left: 18px; bottom: 14px; display: grid; grid-template-columns: auto auto; gap: 1px 12px; font-size: 14px; } #keys b { font-weight: 600; text-align: right; }
+  #hurt { inset: 0; background: radial-gradient(transparent 45%, #8f1a1a); opacity: 0; } #hurt:empty { display: block; }
+  #bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: none; }
+  .slot { position: relative; width: 62px; height: 62px; background: #1b1814b0; border: 2px solid #ffffff38; border-radius: 6px; } .slot.on { border-color: #fff; background: #1b1814e0; transform: translateY(-5px); }
+  .slot svg { position: absolute; inset: 9px 8px 13px; width: 42px; height: 36px; } .slot i { position: absolute; left: 5px; top: 1px; font: 12px "Segoe UI", sans-serif; opacity: .75; } .slot b { position: absolute; right: 5px; top: 0; font-size: 15px; text-shadow: 0 0 3px #000, 0 0 3px #000; } .slot u { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 11px; text-decoration: none; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  @media (max-width: 1290px) { #keys { bottom: 96px; } }
+  #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1b1814a8; cursor: pointer; } #start div { background: #26221c; padding: 26px 34px; border-radius: 6px; max-width: 520px; } #start h1 { font: 600 28px Georgia, serif; margin: 0 0 10px; } #start p { margin: 8px 0; }
+</style>
+</head>
+<body>
+<div id="hurt" class="t"></div><div id="say" class="t"></div><div id="prompt" class="t"></div><div id="goal" class="t"></div><div id="dot" class="t"></div><div id="keys" class="t"></div><div id="bar"></div>
+<div id="start"><div>
+  <h1>Pillow Fortress</h1>
+  <p>Build a fort out of the living room and hide the candy jar in it. When you're ready, press N for night. A monster comes out of the hallway for the candy.</p>
+  <p>Click something to pick it up, and click again to put it where the outline shows. Furniture is too heavy to pick up: click it, walk, and click to let go. Look up while you hold it to lift that side.</p>
+  <p>1 is the Nerf gun, 2 string, 3 tape, 4 clothespins. F uses what you have out. In the morning the gnome puts back what the monster knocked down, for a candy apiece.</p>
+  <p id="go">Loading…</p>
+</div></div>
+<script src="vendor/three.min.js?v=fbc4d175"></script>
+<script src="vendor/rapier.js?v=fbc4d175"></script>
+<script src="sim.js?v=fbc4d175"></script>
+<script src="life.js?v=fbc4d175"></script>
+<script src="look.js?v=fbc4d175"></script>
+<script src="styles.js?v=fbc4d175"></script>
+<script src="models.js?v=fbc4d175"></script>
+<script src="game.js?v=fbc4d175"></script>
+</body>
+</html>

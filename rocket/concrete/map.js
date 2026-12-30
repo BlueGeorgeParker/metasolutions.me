@@ -1,0 +1,14 @@
+(function () {
+  if (STYLE.name !== 'concrete') return; globalThis.MAP = 'concrete'; const G = STYLE.glsl;
+  const DAY = { sky: [.86, .92, 1], ground: [.40, .42, .44], fill: 1.12, light: [.92, .96, 1], strength: .42, road: [.80, .83, .87], low: [.73, .76, .785], mid: [.80, .83, .86], top: [.77, .80, .835], deep: [.56, .59, .62], fog: .00118, sink: .55, lit: .5, bloom: .34, rain: .6 }, look = STYLE.look;
+  STYLE.look = now => { look(now); Object.assign(now, DAY); }; STYLE.day = DAY;
+  const walled = (s, e) => TRACK.blocks.some(b => b.at && b.side === e && s > b.a + 1 && s < b.b - 1); let lamps = null; Object.defineProperty(globalThis, 'MAP_LAMPS', { get() { if (!lamps) { lamps = []; for (let s = 84; s < TRACK.LEN - 60; s += 38) for (const e of [-1, 1]) if (walled(s, e) && !(e < 0 && s > 570 && s < 762) && !(s > 985 && s < 1036) && !(s > 2232 && s < 2474)) lamps.push([s, e]); } return lamps; } }); globalThis.MAP_SCREENS = [[50, 15], [578, 17], [1560, 19], [1752, 21.5], [2500, 19], [2700, 17]];
+  G.zSky = `vec3 zSky(vec3 d){ vec2 p=d.xz/(abs(d.y)+.20); float n=zn(p*.9+uTime*.010)*.5+zn(p*2.3-uTime*.008)*.32+zn(p*6.)*.18; vec3 c=skyAt(d); return mix(zMist,c*(1.+(mix(1.12,.84,smoothstep(.30,.72,n))-1.)*smoothstep(.02,.30,d.y)),exp(-zBank(uCam+d*900.))); }`;
+  G.zWall = 'const vec3 zMist=vec3(.545,.572,.592); ' + G.zWall; G.zLook = G.zLook.split('uSkyLow*1.12').join('zMist');
+  G.zLook = G.zLook.replace('c=mix(fog(c,w),uSkyLow*1.05,drift*.66);', 'c=mix(c,vec3(zlum(c))*vec3(.96,1.,1.03)*.86+.060,.80*(1.-G)); c=mix(fog(c,w),uSkyLow*1.05,drift*.66);');
+  const wet = 'got=mix(air,got,hit>0.?fade:0.);', k0 = 'col=mix(col*mix(1.,.62,pud)*(1.-.45*deep),got,clamp(k,0.,.90));'; if (!STYLE.post.includes(wet) || !STYLE.post.includes(k0)) console.error('map.js: the reflection code has changed');
+  STYLE.post = STYLE.post.replace(wet, wet + ' { float hi=min(got.r,min(got.g,got.b)), lo=max(got.r,max(got.g,got.b)); got*=1.-.55*smoothstep(.62,.84,hi)*hit; got=mix(air*.55,got,smoothstep(.05,.24,lo)); }')
+    .replace(k0, k0 + ` if(w.x<-266.&&w.x>-296.&&w.z>-470.&&w.z<-203.){ vec2 d=w.xz-pos.xz; float D=length(d), hc=pos.y-w.y, sum=0., n0=floor((pos.z+417.)/38.), way=d.y>0.?1.:-1.; d/=D; for(int i=0;i<9;i++){ float lz=-417.+38.*(n0+way*float(i)+(way<0.?1.:0.)); if(lz<-420.||lz>-203.) continue; for(int e=0;e<2;e++){ vec2 q=vec2(-281.+(e==0?-11.4:11.4),lz)-pos.xz; float al=dot(q,d); if(al<3.) continue; float pe=abs(q.x*d.y-q.y*d.x), v=log(D*(hc+10.9)/(al*hc)); sum+=exp(-pe*pe*.75)*exp(-v*v*(v>0.?5.:16.))*exp(-al*.0035); } }
+      float rip=.45+.9*pn(vec2(dot(w.xz,vec2(d.y,-d.x))*.5,D*2.6)+uTime*.6); col+=vec3(.80,.92,.86)*sum*rip*mix(.26,.60,pud); }`)
+  STYLE.post = STYLE.post.replace('col*=1.-.55*smoothstep(.30,.92,rim)', 'col*=1.-.30*smoothstep(.36,.95,rim)').replace('-.5)*.045;', '-.5)*.022;');
+})();

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cross the Desert 2</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfc8bb; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; color: #fff; }
+  canvas { display: block; }
+  .t { position: fixed; pointer-events: none; }
+  .t:empty { display: none; }
+  #say, #keys, #size, #goal { background: #1b1814c4; border-radius: 6px; padding: 5px 11px; }
+  #size { transform: translate(-50%, -50%); font-size: 17px; padding: 2px 9px; }
+  @media (max-width: 1290px) { #keys { bottom: 109px !important; } }
+  #say { left: 50%; top: 56%; transform: translateX(-50%); white-space: pre; font-size: 16px; }
+  #goal { left: 50%; top: 14px; transform: translateX(-50%); white-space: pre; font-size: 17px; }
+  #dot { left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; box-shadow: 0 0 2px #000; }
+  #dot:empty { display: block; }
+  #keys { left: 18px; bottom: 14px; display: grid; grid-template-columns: auto auto; gap: 1px 12px; font-size: 14px; }
+  #keys b { font-weight: 600; text-align: right; }
+  #bar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: none; }
+  .slot { position: relative; width: 62px; height: 62px; background: #1b1814a0; border: 2px solid #ffffff38; border-radius: 6px; }
+  .slot.on { border-color: #fff; background: #1b1814d0; transform: translateY(-5px); }
+  .slot svg { position: absolute; inset: 6px; } .slot i { position: absolute; left: 5px; top: 1px; font: 12px "Segoe UI", sans-serif; opacity: .75; } .slot b { position: absolute; right: 5px; top: 0; font-size: 15px; text-shadow: 0 0 3px #000, 0 0 3px #000; } .slot u { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 13px; text-decoration: none; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  #start { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: #1b1814a8; cursor: pointer; }
+  #start div { background: #26221c; padding: 26px 34px; border-radius: 6px; max-width: 480px; }
+  #start h1 { font: 600 26px Georgia, serif; margin: 0 0 10px; }
+  #start p { margin: 8px 0; }
+</style>
+</head>
+<body>
+<div id="size" class="t"></div>
+<div id="say" class="t"></div>
+<div id="goal" class="t"></div>
+<div id="dot" class="t"></div>
+<div id="keys" class="t"></div>
+<div id="bar"></div>
+<div id="start"><div>
+  <h1>Cross the Desert 2</h1>
+  <p>Bring gold back to town and sell it at the store. Buy wood, bolts and wheels, and get further out, where there is more gold.</p>
+  <p>Click a piece of wood to take hold of it. Click again to drop it, or hold the button to lay it where the outline shows; right click throws it. E puts it in your slots. 1 takes out the hammer and 2 the saw; F uses the one you have out. 8 takes out the bolts: they are much stronger than nails, and what they join can swing.</p>
+  <p>H shows all the keys.</p>
+  <p>Click to begin.</p>
+</div></div>
+<script src="vendor/three.min.js?v=349202a4"></script>
+<script src="place.js?v=349202a4"></script>
+<script src="physics.js?v=349202a4"></script>
+<script src="art/sdf.js?v=349202a4"></script>
+<script src="art/look.js?v=349202a4"></script>
+<script src="art/styles.js?v=349202a4"></script>
+<script src="art/keeper_baked.js?v=349202a4"></script>
+<script src="art/keeper.js?v=349202a4"></script>
+<script src="lines.js?v=349202a4"></script>
+<script src="shop.js?v=349202a4"></script>
+<script src="game.js?v=349202a4"></script>
+<script src="save.js?v=349202a4"></script>
+</body>
+</html>
