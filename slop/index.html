@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Slop Central</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #15110c; color: #efe6d2; font: 17px/1.4 "Segoe UI", system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button, input { font: inherit; color: inherit; }
+  #door { position: fixed; inset: 0; display: grid; place-items: end center; padding: 0 20px 9vh; background: linear-gradient(#0000 45%, #0b0805cc); transition: opacity .5s; }
+  #door.shut { opacity: 0; pointer-events: none; }
+  #door form { display: flex; gap: 10px; }
+  #door input { width: 15em; padding: 11px 15px; border: 1px solid #efe6d255; border-radius: 4px; background: #15110cc0; }
+  #door p { position: absolute; left: 16px; bottom: 12px; font-size: 13px; color: #efe6d2b0; }
+  #door a { color: inherit; }
+  #door button { padding: 11px 24px; border: 0; border-radius: 4px; background: #c98f7c; color: #1c100a; font-weight: 600; cursor: pointer; }
+  #door button:hover { background: #dda593; }
+  #door button:disabled { background: #6b5a50; color: #cbbfae; cursor: default; }
+  :focus-visible { outline: 2px solid #ffd9a8; outline-offset: 2px; }
+  #ask { position: fixed; left: 50%; bottom: 11vh; transform: translateX(-50%); padding: 9px 18px; border-radius: 4px; background: #15110cc8; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  #ask.on { opacity: 1; }
+  #ask b { display: inline-block; min-width: 1.7em; margin-right: 8px; padding: 0 6px; border: 1px solid #efe6d2aa; border-radius: 3px; text-align: center; }
+  #side { position: fixed; right: 16px; top: 14px; display: none; gap: 8px; align-items: center; }
+  #side.on { display: flex; }
+  #side button { padding: 7px 14px; border: 0; border-radius: 4px; background: #15110cb0; cursor: pointer; }
+  #side button:hover { background: #15110cf0; }
+  #names { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  #names span { position: absolute; left: 0; top: 0; padding: 1px 8px; border-radius: 3px; background: #15110c90; font-size: 14px; white-space: nowrap; }
+  #black { position: fixed; inset: 0; background: #0a0705; opacity: 0; pointer-events: none; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="names"></div>
+<div id="ask"></div>
+<div id="side"><button id="invite" type="button">Copy link for friends</button></div>
+<div id="door"><form><input id="name" maxlength="16" placeholder="Your name" aria-label="Your name" autocomplete="off"><button id="enter" disabled>Loading</button></form><p>Pig: <a href="https://sketchfab.com/3d-models/659af444a45a4740b80b0f437e270356" target="_blank" rel="noopener">Realistic Domestic Pig</a> by Pigcraft, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, changed for this page</p></div>
+<div id="black"></div>
+<script type="module" src="main.js?v=c546731e"></script>
+</body>
+</html>
